@@ -113,6 +113,7 @@ public sealed class VideoPlayer : IDisposable
     {
         if (_disposed) return;
         _player.Volume = VideoSound.Effective;
+        VideoLog.Write($"{_name}: volume {VideoSound.Effective} (VLC now says {_player.Volume})");
     }
 
     /// <summary>The newest picture from the video, or null until the first one arrives.</summary>
