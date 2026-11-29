@@ -287,7 +287,10 @@
         <ul>
           <li>Under the Preview picture, <strong>▶ Play</strong> plays the video so you can check it. The preview is always silent, so the room doesn't hear it.</li>
           <li>When a video slide goes live it plays from the start with its sound. Under the Live picture you get <strong>❚❚ Pause</strong> / <strong>▶ Play</strong>, <strong>↺ Restart</strong>, and a bar you can drag to jump forwards or back. The projector follows.</li>
-          <li>If a song's background is a video, the same controls pause or restart the background.</li>
+          <li>Below those, <strong>Sound</strong> has a <strong>Mute</strong> button (it turns red while the sound is off) and a volume bar. Press <kbd>M</kbd> to mute or unmute quickly. Moving the volume bar turns the sound back on.</li>
+          <li>Under the Preview the same bar is called <strong>Sound when live</strong>: set the volume there before the video goes live. The preview itself stays silent.</li>
+          <li>Churchie remembers the volume for next time. Mute is not remembered, so a service never starts silent by surprise.</li>
+          <li>If a song's background is a video, the play controls pause or restart the background. Backgrounds never make sound.</li>
         </ul>
         <div class="tip"><p>Churchie remembers where each picture and video is on your computer. If you move or delete the file, it disappears from Churchie too, so keep your service media in one folder that stays put.</p></div>
       </section>
@@ -307,7 +310,10 @@
           <li><strong>Pause</strong> and <strong>Resume</strong> carry on in the same file. Press <strong>Stop</strong> when you're finished.</li>
         </ol>
         <p>While recording, a red <strong>REC</strong> with the time shows at the bottom of the window on every tab, so you can keep running the service. Finished recordings appear in the list on the right, where you can <strong>Play</strong>, <strong>Rename</strong> (for example to "Sunday sermon, 22 November") or <strong>Delete</strong> them, or press <strong>Open folder</strong> to copy the files somewhere else.</p>
-        <p class="note">Recordings are saved as .wav files, which every player opens. They are large, about 300 MB for an hour, so convert to MP3 before sending one on WhatsApp. If the power fails while recording, everything up to the last few seconds is still saved.</p>
+        <p class="note">Recordings are saved as .flac files. FLAC is "lossless": the sound is exactly the same as an uncompressed .wav, but it takes about half the space: an hour that would be about 350 MB as .wav is usually 150–200 MB (a noisier room compresses a little less). Windows 10 and 11, Macs, phones and VLC all play .flac. If the power fails while recording, everything up to the last few seconds is still saved.</p>
+        <h3>Making old recordings smaller</h3>
+        <p>Recordings made with earlier versions of Churchie are .wav files (the list shows <strong>WAV</strong> next to them). Select one and press <strong>Make smaller</strong>: Churchie turns it into a .flac with exactly the same sound. It checks every part of the new file against the old one before removing the .wav, and the recording keeps its date.</p>
+        <p class="note">To send a recording on WhatsApp, which limits file sizes, it still needs converting to MP3 first, for example with VLC (<strong>Media → Convert / Save</strong>). MP3 is much smaller but not lossless, which is why Churchie keeps the full-quality .flac.</p>
       </section>
 
       <section id="going-live">
@@ -456,6 +462,7 @@
               <tr><td><kbd>B</kbd></td><td>Black screen on or off</td></tr>
               <tr><td><kbd>C</kbd></td><td>Clear the words on or off</td></tr>
               <tr><td><kbd>L</kbd></td><td>Logo on or off</td></tr>
+              <tr><td><kbd>M</kbd></td><td>Mute or unmute the sound of a live video</td></tr>
               <tr><td><kbd>Ctrl</kbd>+<kbd>Enter</kbd></td><td>Send the Preview slide live</td></tr>
               <tr><td><kbd>Enter</kbd> in the reference box</td><td>Look up the passage</td></tr>
               <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd> / <kbd>O</kbd> / <kbd>N</kbd></td><td>Save / open / new schedule</td></tr>

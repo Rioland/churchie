@@ -119,7 +119,7 @@ public class AudioTests
     {
         var name = RecordingFiles.NewFileName(new DateTime(2026, 11, 15, 9, 30, 5));
 
-        Assert.Equal("Recording 2026-11-15 09.30.05.wav", name);
+        Assert.Equal("Recording 2026-11-15 09.30.05.flac", name);
         Assert.DoesNotContain(':', name);
     }
 
@@ -135,7 +135,7 @@ public class AudioTests
             var second = RecordingFiles.NewFilePath(folder, now);
 
             Assert.NotEqual(first, second);
-            Assert.EndsWith("Recording 2026-11-15 09.30.05 (2).wav", second);
+            Assert.EndsWith("Recording 2026-11-15 09.30.05 (2).flac", second);
         }
         finally { Directory.Delete(folder, true); }
     }

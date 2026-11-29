@@ -51,7 +51,7 @@ public sealed class WavWriter : IDisposable
 
     /// <summary>
     /// Adds sound to the file. Microphones give samples as numbers from -1.0 to +1.0;
-    /// a 16-bit .wav stores them as whole numbers from -32768 to +32767.
+    /// a 16-bit .wav stores them as whole numbers from -32768 to +32767 (see <see cref="Pcm"/>).
     /// </summary>
     public void Write(ReadOnlySpan<float> samples)
     {
@@ -61,12 +61,7 @@ public sealed class WavWriter : IDisposable
         if (_buffer.Length < byteCount) _buffer = new byte[byteCount];
 
         for (var i = 0; i < samples.Length; i++)
-        {
-            // Anything louder than full scale is clipped rather than wrapping round to a loud crackle.
-            var clamped = Math.Clamp(samples[i], -1f, 1f);
-            var value = (short)Math.Round(clamped * short.MaxValue);
-            BinaryPrimitives.WriteInt16LittleEndian(_buffer.AsSpan(i * BytesPerSample), value);
-        }
+            BinaryPrimitives.WriteInt16LittleEndian(_buffer.AsSpan(i * BytesPerSample), Pcm.ToInt16(samples[i]));
 
         _stream.Write(_buffer, 0, byteCount);
         _dataBytes += byteCount;

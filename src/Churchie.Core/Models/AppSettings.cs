@@ -32,6 +32,12 @@ public sealed class AppSettings
     public bool LoopVideos { get; set; }
 
     /// <summary>
+    /// How loud videos play on the Live screens, 0–100 (the volume bar under the video).
+    /// Remembered between services; "mute" is not, so a service never starts silent by surprise.
+    /// </summary>
+    public int VideoVolume { get; set; } = Services.VideoSoundLevel.Default;
+
+    /// <summary>
     /// Names the user gave to media files ("Rename" on the Media tab), by file path.
     /// Only the name shown in Churchie changes; the file itself keeps its name.
     /// </summary>

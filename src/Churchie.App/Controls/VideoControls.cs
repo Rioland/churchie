@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
@@ -10,9 +11,14 @@ using Churchie.Core.Services;
 namespace Churchie.App.Controls;
 
 /// <summary>
-/// Play/Pause, Restart and a position bar for the video on one screen. It sits under
-/// the Preview screen and under the Live screen, and only appears while that screen
-/// shows a video (a video slide, or else a video background).
+/// Play/Pause, Restart and a position bar for the video on one screen, and below them the
+/// sound: a Mute button and a volume bar. It sits under the Preview screen and under the
+/// Live screen, and only appears while that screen shows a video (a video slide, or else a
+/// video background).
+///
+/// The sound controls set how loud videos play on the Live screens (<see cref="VideoSound"/>).
+/// Under the Preview they set the same thing, so the volume can be got ready before going
+/// live; the preview itself stays silent so nothing reaches the church speakers by accident.
 ///
 /// It finds the video through <see cref="VideoLibrary.Current"/> and checks it four
 /// times a second to keep the button and the bar up to date.
@@ -50,6 +56,31 @@ public sealed class VideoControls : UserControl
     };
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(250) };
 
+    // The sound row
+    private readonly TextBlock _soundLabel = new()
+    {
+        FontSize = 12,
+        VerticalAlignment = VerticalAlignment.Center,
+        Margin = new Thickness(0, 0, 8, 0),
+    };
+    private readonly ToggleButton _mute = new() { Content = "Mute", Margin = new Thickness(0, 0, 8, 0) };
+    private readonly Slider _volume = new()
+    {
+        Minimum = 0,
+        Maximum = 100,
+        SmallChange = 5,  // arrow keys: 5% at a time
+        LargeChange = 20,
+        Width = 140,
+        VerticalAlignment = VerticalAlignment.Center,
+    };
+    private readonly TextBlock _volumeText = new()
+    {
+        FontSize = 12,
+        MinWidth = 44,
+        VerticalAlignment = VerticalAlignment.Center,
+        Margin = new Thickness(8, 0, 0, 0),
+    };
+
     private VideoPlayer? _player;
     private bool _updating; // true while we move the bar ourselves (so it isn't taken as the user jumping)
     private bool _dragging; // true while the user holds the bar's handle
@@ -64,11 +95,31 @@ public sealed class VideoControls : UserControl
         row.Children.Add(_restart);
         row.Children.Add(_position);
         row.Children.Add(_time);
-        Content = row;
+
+        _mute.Classes.Add("danger"); // turns red while muted, like the mute button on a sound desk
+        var soundRow = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            Margin = new Thickness(0, 6, 0, 0),
+            Children = { _soundLabel, _mute, _volume, _volumeText },
+        };
+
+        Content = new StackPanel { Children = { row, soundRow } };
         IsVisible = false;
 
         ToolTip.SetTip(_playPause, "Pause or play the video");
         ToolTip.SetTip(_restart, "Start the video again from the beginning");
+        ToolTip.SetTip(_mute, "Turn the video's sound off or on (shortcut: M)");
+        ToolTip.SetTip(_volume, "How loud videos play on the Live screens");
+
+        _mute.Click += (_, _) => VideoSound.IsMuted = _mute.IsChecked == true;
+        _volume.ValueChanged += (_, e) =>
+        {
+            if (_updating) return;
+            VideoSound.Volume = (int)Math.Round(e.NewValue);
+            VideoSound.IsMuted = false; // moving the volume means "I want to hear it"
+        };
 
         _playPause.Click += (_, _) =>
         {
@@ -93,15 +144,37 @@ public sealed class VideoControls : UserControl
     {
         base.OnAttachedToVisualTree(e);
         VideoLibrary.Changed += OnLibraryChanged;
+        VideoSound.Changed += UpdateSound;
         FindVideo();
+        UpdateSound();
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
         VideoLibrary.Changed -= OnLibraryChanged;
+        VideoSound.Changed -= UpdateSound;
         _timer.Stop();
         _player = null;
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == ChannelProperty) UpdateSound();
+    }
+
+    /// <summary>Brings the Mute button, volume bar and label up to date with <see cref="VideoSound"/>.</summary>
+    private void UpdateSound()
+    {
+        _updating = true;
+        _mute.IsChecked = VideoSound.IsMuted;
+        _volume.Value = VideoSound.Volume;
+        _updating = false;
+
+        _volumeText.Text = VideoSoundLevel.Describe(VideoSound.Volume, VideoSound.IsMuted);
+        // Under the preview, say that this is the sound for when the video goes live.
+        _soundLabel.Text = Channel == VideoLibrary.LiveChannel ? "Sound" : "Sound when live";
     }
 
     private void OnLibraryChanged(string channel)

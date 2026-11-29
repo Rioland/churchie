@@ -13,7 +13,8 @@ public sealed record AudioInputDevice(int Index, string Name, int SampleRate, bo
 }
 
 /// <summary>
-/// Records sound from a microphone into a .wav file.
+/// Records sound from a microphone into a .flac file (lossless: the same sound as a .wav
+/// in about half the space — see <see cref="FlacWriter"/>).
 ///
 /// It uses PortAudio, a small free library that talks to the sound system on
 /// Windows, macOS and Linux, so this one class works on all three.
@@ -25,8 +26,8 @@ public sealed record AudioInputDevice(int Index, string Name, int SampleRate, bo
 /// </summary>
 public sealed class AudioRecorder : IDisposable
 {
-    /// <summary>How often the file's header is corrected, so a power cut loses at most this much.</summary>
-    private static readonly TimeSpan HeaderInterval = TimeSpan.FromSeconds(5);
+    /// <summary>How often the file is pushed out to disk, so a power cut loses at most this much.</summary>
+    private static readonly TimeSpan FlushInterval = TimeSpan.FromSeconds(5);
 
     private static readonly object LibraryGate = new();
     private static bool _libraryReady;
@@ -35,11 +36,11 @@ public sealed class AudioRecorder : IDisposable
     private readonly object _gate = new();
     private PaStream? _stream;
     private PaStream.Callback? _callback; // kept in a field so it stays alive while PortAudio uses it
-    private WavWriter? _writer;
+    private FlacWriter? _writer;
     private float[] _block = new float[4096];
     private float _peak;
     private bool _paused;
-    private TimeSpan _headerUpdatedAt;
+    private TimeSpan _flushedAt;
     private string? _error;
     private int _sampleRate;
 
@@ -168,13 +169,13 @@ public sealed class AudioRecorder : IDisposable
     {
         if (!IsOpen) throw new InvalidOperationException("Open a microphone first.");
 
-        var writer = new WavWriter(path, _sampleRate);
+        var writer = new FlacWriter(path, _sampleRate);
         lock (_gate)
         {
             if (_writer is not null) { writer.Dispose(); throw new InvalidOperationException("Already recording."); }
             _writer = writer;
             _paused = false;
-            _headerUpdatedAt = TimeSpan.Zero;
+            _flushedAt = TimeSpan.Zero;
             _error = null;
         }
         FilePath = path;
@@ -186,7 +187,7 @@ public sealed class AudioRecorder : IDisposable
     /// <summary>Finishes the file (the microphone stays open). Returns the file's path, or null if nothing was recording.</summary>
     public string? StopRecording()
     {
-        WavWriter? writer;
+        FlacWriter? writer;
         lock (_gate)
         {
             writer = _writer;
@@ -195,7 +196,7 @@ public sealed class AudioRecorder : IDisposable
         }
         if (writer is null) return null;
 
-        writer.Dispose(); // corrects the header and closes the file
+        writer.Dispose(); // writes the last bit of sound, completes the header and closes the file
         var path = FilePath;
         FilePath = null;
         return path;
@@ -260,10 +261,10 @@ public sealed class AudioRecorder : IDisposable
                 if (_writer is null || _paused) return StreamCallbackResult.Continue;
 
                 _writer.Write(samples);
-                if (_writer.Duration - _headerUpdatedAt >= HeaderInterval)
+                if (_writer.Duration - _flushedAt >= FlushInterval)
                 {
-                    _writer.UpdateHeader();
-                    _headerUpdatedAt = _writer.Duration;
+                    _writer.Flush();
+                    _flushedAt = _writer.Duration;
                 }
             }
         }

@@ -58,6 +58,10 @@ public sealed class VideoPlayer : IDisposable
     // Show the first picture, then wait for Play (used by the Preview panel).
     private readonly bool _pauseAtStart;
 
+    // True when this video plays its sound (a video slide on the Live screens). Its volume
+    // then follows VideoSound: the volume bar and Mute button under the video.
+    private readonly bool _hasSound;
+
     // Starting, stopping and freeing VLC happen on background threads; this keeps
     // two of them from overlapping (e.g. "Restart" while the player is being closed).
     private readonly object _vlcGate = new();
@@ -71,6 +75,7 @@ public sealed class VideoPlayer : IDisposable
     {
         _name = Path.GetFileName(path);
         _pauseAtStart = pauseAtStart;
+        _hasSound = !muted;
         _media = new Media(vlc, path, FromType.FromPath);
         if (muted) _media.AddOption(":no-audio");
         if (loop) _media.AddOption(":input-repeat=65535"); // VLC's way of saying "repeat (almost) for ever"
@@ -92,6 +97,22 @@ public sealed class VideoPlayer : IDisposable
             VideoLog.Write($"{_name}: VLC reported an error");
             _firstFrame.TrySetResult(false);
         };
+
+        if (_hasSound)
+        {
+            _player.Volume = VideoSound.Effective;
+            VideoSound.Changed += ApplyVolume;
+            // Some computers only take the volume once the sound has started, so set it again then.
+            // (VLC raises "Playing" on its own thread, and must not be called from there.)
+            _player.Playing += (_, _) => Dispatcher.UIThread.Post(ApplyVolume);
+        }
+    }
+
+    /// <summary>Gives VLC the current volume (0 while muted). Window's thread only.</summary>
+    private void ApplyVolume()
+    {
+        if (_disposed) return;
+        _player.Volume = VideoSound.Effective;
     }
 
     /// <summary>The newest picture from the video, or null until the first one arrives.</summary>
@@ -126,6 +147,7 @@ public sealed class VideoPlayer : IDisposable
             _disposed = true;
         }
         FrameChanged = null;
+        if (_hasSound) VideoSound.Changed -= ApplyVolume;
 
         Task.Run(() =>
         {

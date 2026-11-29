@@ -51,6 +51,7 @@ public partial class MainWindowViewModel : ViewModelBase
         ScriptureThemeEditor.Changed += OnThemeEdited;
 
         LoadSettingsIntoUi();
+        StartVideoSound();
         RefreshSongList();
         foreach (var file in _settings.MediaFiles.Where(File.Exists))
             MediaItems.Add(new MediaItemViewModel(file, MediaFiles.DisplayName(file, _settings.MediaNames)));
@@ -631,6 +632,7 @@ public partial class MainWindowViewModel : ViewModelBase
             "B — black screen\n" +
             "C — clear text (keep background)\n" +
             "L — show logo\n" +
+            "M — mute / unmute the video's sound\n" +
             "Ctrl+Enter — send the preview live\n" +
             "Double-click a schedule item or preview slide — send it live\n\n" +
             "Drag and drop with the mouse:\n" +

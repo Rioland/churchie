@@ -176,6 +176,7 @@ public partial class MainWindow : Window
             case Key.B: vm.IsBlack = !vm.IsBlack; e.Handled = true; return;
             case Key.C: vm.IsCleared = !vm.IsCleared; e.Handled = true; return;
             case Key.L: vm.IsLogo = !vm.IsLogo; e.Handled = true; return;
+            case Key.M: vm.ToggleVideoMuteCommand.Execute(null); e.Handled = true; return;
         }
 
         // In the Preview panel, arrows and Space step through the schedule and Enter

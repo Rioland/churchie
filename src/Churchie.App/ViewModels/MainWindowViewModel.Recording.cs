@@ -15,12 +15,19 @@ public sealed class RecordingItemViewModel
     {
         FilePath = file.Path;
         Name = file.Name;
+        Size = file.Size;
+        CanShrink = file.CanShrink;
         var length = file.Duration is { } d ? RecordingFiles.FormatDuration(d) : "unknown length";
-        Details = $"{length}  ·  {RecordingFiles.FormatSize(file.Size)}  ·  {file.Modified:d MMM yyyy, HH:mm}";
+        Details = $"{length}  ·  {RecordingFiles.FormatSize(file.Size)}  ·  {file.Format}  ·  {file.Modified:d MMM yyyy, HH:mm}";
     }
 
     public string FilePath { get; }
     public string Name { get; }
+    public long Size { get; }
+
+    /// <summary>True for an old .wav recording that "Make smaller" can turn into a .flac.</summary>
+    public bool CanShrink { get; }
+
     public string Details { get; }
 }
 
@@ -69,8 +76,13 @@ public partial class MainWindowViewModel
     [ObservableProperty] private string _recordingStatus = "Looking for microphones…";
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(PlayRecordingCommand), nameof(DeleteRecordingCommand), nameof(RenameRecordingCommand))]
+    [NotifyCanExecuteChangedFor(nameof(PlayRecordingCommand), nameof(DeleteRecordingCommand), nameof(RenameRecordingCommand), nameof(ShrinkRecordingCommand))]
     private RecordingItemViewModel? _selectedRecording;
+
+    /// <summary>True while "Make smaller" is converting a recording (renaming and deleting wait until it's done).</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(DeleteRecordingCommand), nameof(RenameRecordingCommand), nameof(ShrinkRecordingCommand))]
+    private bool _isShrinking;
 
     public bool CanChooseMicrophone => !IsRecording && !IsCheckingLevel;
     public string PauseButtonText => IsRecordingPaused ? "Resume" : "Pause";
@@ -293,6 +305,8 @@ public partial class MainWindowViewModel
     }
 
     private bool HasSelectedRecording() => SelectedRecording is not null;
+    private bool CanChangeSelectedRecording() => SelectedRecording is not null && !IsShrinking;
+    private bool CanShrinkSelectedRecording() => SelectedRecording is { CanShrink: true } && !IsShrinking;
 
     /// <summary>Plays the recording in the computer's own music player.</summary>
     [RelayCommand(CanExecute = nameof(HasSelectedRecording))]
@@ -320,7 +334,7 @@ public partial class MainWindowViewModel
     }
 
     /// <summary>Renames the recording's file (it stays in the recordings folder).</summary>
-    [RelayCommand(CanExecute = nameof(HasSelectedRecording))]
+    [RelayCommand(CanExecute = nameof(CanChangeSelectedRecording))]
     private async Task RenameRecordingAsync()
     {
         if (SelectedRecording is not { } recording || Dialogs is null) return;
@@ -345,7 +359,7 @@ public partial class MainWindowViewModel
         }
     }
 
-    [RelayCommand(CanExecute = nameof(HasSelectedRecording))]
+    [RelayCommand(CanExecute = nameof(CanChangeSelectedRecording))]
     private async Task DeleteRecordingAsync()
     {
         if (SelectedRecording is not { } recording || Dialogs is null) return;
@@ -360,6 +374,36 @@ public partial class MainWindowViewModel
         catch (Exception ex)
         {
             RecordingStatus = "Couldn't delete it: " + ex.Message;
+        }
+    }
+
+    /// <summary>
+    /// Turns an old .wav recording into a .flac with exactly the same sound, in about half the
+    /// space. The work (and a sample-by-sample check) happens in Core's RecordingShrinker, in the
+    /// background so the window keeps working; the .wav is only removed once the check passes.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanShrinkSelectedRecording))]
+    private async Task ShrinkRecordingAsync()
+    {
+        if (SelectedRecording is not { CanShrink: true } recording) return;
+
+        IsShrinking = true;
+        // Progress<T> passes each report back to the window's thread, so the label can be updated.
+        var progress = new Progress<double>(done => RecordingStatus = $"Making \"{recording.Name}\" smaller… {done:P0}");
+        try
+        {
+            var flac = await Task.Run(() => RecordingShrinker.Shrink(recording.FilePath, progress));
+            RefreshRecordings(select: flac);
+            var newSize = RecordingFiles.FormatSize(new FileInfo(flac).Length);
+            RecordingStatus = $"Done: \"{recording.Name}\" is now {newSize} instead of {RecordingFiles.FormatSize(recording.Size)}, with exactly the same sound.";
+        }
+        catch (Exception ex)
+        {
+            RecordingStatus = "Couldn't make it smaller (the original is untouched): " + ex.Message;
+        }
+        finally
+        {
+            IsShrinking = false;
         }
     }
 

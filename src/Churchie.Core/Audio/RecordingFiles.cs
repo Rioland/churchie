@@ -3,15 +3,29 @@ using System.Globalization;
 namespace Churchie.Core.Audio;
 
 /// <summary>One saved recording, as shown in the list on the Record tab.</summary>
-public sealed record RecordingFile(string Path, string Name, DateTime Modified, long Size, TimeSpan? Duration);
+public sealed record RecordingFile(string Path, string Name, DateTime Modified, long Size, TimeSpan? Duration)
+{
+    /// <summary>"FLAC" or "WAV".</summary>
+    public string Format => System.IO.Path.GetExtension(Path).TrimStart('.').ToUpperInvariant();
+
+    /// <summary>True for an old .wav recording that "Make smaller" can turn into a .flac.</summary>
+    public bool CanShrink => RecordingShrinker.CanShrink(Path);
+}
 
 /// <summary>Names, lists and describes the recordings in the recordings folder.</summary>
 public static class RecordingFiles
 {
-    public const string Extension = ".wav";
+    /// <summary>
+    /// New recordings are .flac: the same sound as .wav, in about half the space
+    /// (see <see cref="FlacWriter"/>). Recordings made before version 0.5 are .wav.
+    /// </summary>
+    public const string Extension = ".flac";
+
+    /// <summary>The kinds of file shown in the recordings list.</summary>
+    public static readonly string[] Extensions = { ".flac", ".wav" };
 
     /// <summary>
-    /// A file name for a recording that starts now, e.g. "Recording 2026-11-15 09.30.05.wav".
+    /// A file name for a recording that starts now, e.g. "Recording 2026-11-15 09.30.05.flac".
     /// Year first, so the files sort by date; no ":" because Windows doesn't allow it in names.
     /// </summary>
     public static string NewFileName(DateTime now) =>
@@ -27,9 +41,9 @@ public static class RecordingFiles
     }
 
     /// <summary>
-    /// Renames a recording, keeping it in the same folder and keeping its ".wav" ending.
+    /// Renames a recording, keeping it in the same folder and keeping its ending (".flac" or ".wav").
     /// </summary>
-    /// <param name="newName">The new name without ".wav", e.g. "Sunday sermon".</param>
+    /// <param name="newName">The new name without the ending, e.g. "Sunday sermon".</param>
     /// <returns>The recording's new path.</returns>
     /// <exception cref="ArgumentException">The name is empty or only has characters files can't use.</exception>
     /// <exception cref="IOException">Another recording already has that name.</exception>
@@ -38,7 +52,7 @@ public static class RecordingFiles
         var safe = Services.Naming.SafeFileName(newName)
                    ?? throw new ArgumentException("Please type a name (letters and numbers work best).");
         var folder = System.IO.Path.GetDirectoryName(path) ?? "";
-        var target = System.IO.Path.Combine(folder, safe + Extension);
+        var target = System.IO.Path.Combine(folder, safe + System.IO.Path.GetExtension(path));
 
         if (string.Equals(target, path, StringComparison.Ordinal)) return path; // nothing to do
         // Same name with different capitals (e.g. "sermon" → "Sermon") is fine; anything else that exists is not.
@@ -49,17 +63,28 @@ public static class RecordingFiles
         return target;
     }
 
+    /// <summary>True for a file the recordings list shows (.flac or .wav, any capitals).</summary>
+    public static bool IsRecording(string path) =>
+        Extensions.Contains(System.IO.Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);
+
     /// <summary>The recordings in a folder, newest first.</summary>
     public static List<RecordingFile> List(string folder)
     {
         if (!Directory.Exists(folder)) return new List<RecordingFile>();
 
         return new DirectoryInfo(folder)
-            .EnumerateFiles("*" + Extension)
+            .EnumerateFiles()
+            .Where(f => IsRecording(f.Name))
             .OrderByDescending(f => f.LastWriteTime)
-            .Select(f => new RecordingFile(f.FullName, System.IO.Path.GetFileNameWithoutExtension(f.Name), f.LastWriteTime, f.Length, WavInfo.ReadDuration(f.FullName)))
+            .Select(f => new RecordingFile(f.FullName, System.IO.Path.GetFileNameWithoutExtension(f.Name), f.LastWriteTime, f.Length, ReadDuration(f.FullName)))
             .ToList();
     }
+
+    /// <summary>How long a recording is, or null if that can't be told (e.g. a .flac cut off by a power failure).</summary>
+    public static TimeSpan? ReadDuration(string path) =>
+        string.Equals(System.IO.Path.GetExtension(path), ".flac", StringComparison.OrdinalIgnoreCase)
+            ? FlacReader.ReadInfo(path)?.Duration
+            : WavInfo.ReadDuration(path);
 
     /// <summary>"4:05" for short recordings, "1:02:03" once they pass an hour.</summary>
     public static string FormatDuration(TimeSpan time)

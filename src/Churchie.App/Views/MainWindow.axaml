@@ -409,6 +409,8 @@
                   <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
                     <Button Content="Play" Command="{Binding PlayRecordingCommand}" />
                     <Button Content="Rename" Command="{Binding RenameRecordingCommand}" />
+                    <Button Content="Make smaller" Command="{Binding ShrinkRecordingCommand}"
+                            ToolTip.Tip="Turn an old .wav recording into a .flac: exactly the same sound, about half the size" />
                     <Button Content="Delete" Command="{Binding DeleteRecordingCommand}" />
                     <Button Content="Open folder" Command="{Binding OpenRecordingsFolderCommand}" />
                   </StackPanel>

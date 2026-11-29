@@ -8,7 +8,7 @@ Churchie is built in stages so each one is usable and reviewable on its own.
 - Song library, editor, search, `.txt` and OpenLyrics import
 - Seven free Bibles built in (KJV, WEB, BSB, ASV, BBE, YLT, Yoruba OYCB), reference parser, Import Bible (Zefania / OpenSong / OSIS XML)
 - Picture backgrounds and themes, live theme editing
-- Sound recorder (Record tab): microphone choice, level meter, pause/resume, saved as .wav
+- Sound recorder (Record tab): microphone choice, level meter, pause/resume, saved as .wav (lossless .flac from v0.5)
 - Colour picker for text and background colours; picture size option (fill the screen / show whole picture / stretch) for backgrounds and picture slides
 - Autosave, schedule files, keyboard and clicker control
 - Smooth cross-fade on the live output (going live, next verse, switching items, Black/Clear/Logo), with cut/quick/normal/slow settings
@@ -23,7 +23,8 @@ Churchie is built in stages so each one is usable and reviewable on its own.
 - ✅ Drag and drop: reorder the schedule, drag songs/media/passages to the schedule, Preview or Live, drop files from the computer — v0.4
 - ✅ Video controls under Preview and Live: Play/Pause, Restart, position bar; silent video preview — v0.4
 - ✅ Rename pictures/videos, schedule items and recordings (F2) — v0.4
-- Video volume control
+- ✅ Video volume control: Mute button, volume bar and M key under Preview and Live; volume remembered — v0.5
+- ✅ Recordings saved as lossless .flac (about half the size of .wav), and "Make smaller" for old .wav recordings — v0.5
 - More transition styles (slide, zoom), per-item transition choice
 - Per-song theme override
 
