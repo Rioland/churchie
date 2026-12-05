@@ -72,6 +72,7 @@ Collected from eBible.org; each text keeps its original licence
 - SkiaSharp (unpacks animated GIF frames; comes with Avalonia) — MIT licence — https://github.com/mono/SkiaSharp
 - LibVLCSharp (.NET wrapper for VLC) — LGPL 2.1 or later — https://code.videolan.org/videolan/LibVLCSharp
 - VLC / libvlc (video playback) — LGPL 2.1 or later — https://www.videolan.org/vlc/libvlc.html
+- LAME (MP3 encoder for "Make smaller") — LGPL 2 or later — https://lame.sourceforge.io
 
 ### VLC
 
@@ -87,6 +88,21 @@ library files that can be replaced:
 The source code of VLC is available from https://www.videolan.org/vlc/download-sources.html
 and https://code.videolan.org/videolan/vlc. VLC is a trademark of VideoLAN; Churchie is not
 made or endorsed by VideoLAN. The LGPL 2.1 licence text: https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html
+
+### LAME
+
+"Make smaller" turns recordings into MP3s with LAME 3.100, used unchanged (apart from
+removing one unused name from its export list so it links) as a separate library file
+that can be replaced:
+
+- Windows: `libmp3lame.dll` next to `Churchie.exe`.
+- macOS: `Churchie.app/Contents/MacOS/libmp3lame.dylib`.
+- Linux: the system's copy (package `libmp3lame0`); nothing is bundled.
+
+The exact source these files were built from is in this repository at
+`native/lame/lame-3.100.tar.gz`, with the build script `build/build-lame.sh` and the
+licence text in `native/lame/COPYING` (GNU Library General Public License, version 2).
+
 - xUnit (tests only) — Apache 2.0 — https://github.com/xunit/xunit
 
 ## Sample hymns
