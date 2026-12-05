@@ -49,7 +49,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>
             <span data-label>Choose your download below</span>
           </a>
-          <span class="hint"><span data-detected></span> Version 0.5.0.</span>
+          <span class="hint"><span data-detected></span> Version 0.6.0.</span>
         </div>
       </div>
     </section>
@@ -57,12 +57,11 @@
     <section class="section">
       <div class="wrap">
         <div class="whatsnew">
-          <h2>New in version 0.5</h2>
+          <h2>New in version 0.6</h2>
           <ul>
-            <li><strong>Video volume and mute.</strong> A Mute button and a volume bar under Preview and Live, or press <kbd>M</kbd>. Set the level in Preview before the video goes live. <a href="docs.html#pictures">Playing a video</a></li>
-            <li><strong>Recordings take half the space.</strong> Recordings are now saved as lossless .flac: exactly the same sound as before, about half the size. <strong>Make smaller</strong> shrinks your older .wav recordings the same way. <a href="docs.html#recording">Recording a message</a></li>
+            <li><strong>Make smaller makes MP3s.</strong> Select a recording and press <strong>Make smaller</strong>: it becomes an MP3 of about 58 MB an hour (a sixth of a .wav, about a third of a .flac) that sounds the same, plays on any phone and can be shared on WhatsApp. Works on new .flac recordings and older .wav ones. <a href="docs.html#recording">Making recordings smaller</a></li>
           </ul>
-          <p>Version 0.4 brought videos and moving GIFs, video controls, stepping through the service in Preview, drag and drop, and renaming.</p>
+          <p>Version 0.5 brought video volume and mute (press <kbd>M</kbd>) and recordings saved as lossless .flac. Version 0.4 brought videos and moving GIFs, stepping through the service in Preview, drag and drop, and renaming.</p>
           <p>Already have Churchie? Download and install again: the new version replaces the old one, and your songs, schedules, settings, recordings and media list all stay.</p>
         </div>
 
@@ -142,7 +141,7 @@
                 <li>Extract the download:<pre><code>tar -xzf Churchie-linux-x64.tar.gz</code></pre></li>
                 <li>Start Churchie:<pre><code>./Churchie/Churchie</code></pre></li>
                 <li>If it doesn't start on Debian or Ubuntu, install these and try again:<pre><code>sudo apt install libice6 libsm6 libfontconfig1</code></pre></li>
-                <li>To show videos, install VLC once:<pre><code>sudo apt install vlc</code></pre></li>
+                <li>To show videos and make MP3s of recordings, install VLC once:<pre><code>sudo apt install vlc libmp3lame0</code></pre></li>
               </ol>
             </div>
           </article>

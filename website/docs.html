@@ -91,6 +91,10 @@
 
       <section id="whats-new">
         <h2>What's new</h2>
+        <h3>Version 0.6</h3>
+        <ul>
+          <li><strong>Make smaller makes MP3s:</strong> a recording becomes an MP3 of about 58 MB an hour (a sixth of a .wav, about a third of a .flac) that sounds the same and plays on any phone or computer and in WhatsApp. It works on .flac and .wav recordings. See <a href="#recording">Making recordings smaller</a>.</li>
+        </ul>
         <h3>Version 0.5</h3>
         <ul>
           <li><strong>Video volume and mute:</strong> under the video controls there is now a <strong>Mute</strong> button and a volume bar, under both Preview and Live; <kbd>M</kbd> mutes and unmutes. See <a href="#pictures">Playing a video</a>.</li>
@@ -316,9 +320,10 @@
         </ol>
         <p>While recording, a red <strong>REC</strong> with the time shows at the bottom of the window on every tab, so you can keep running the service. Finished recordings appear in the list on the right, where you can <strong>Play</strong>, <strong>Rename</strong> (for example to "Sunday sermon, 22 November") or <strong>Delete</strong> them, or press <strong>Open folder</strong> to copy the files somewhere else.</p>
         <p class="note">Recordings are saved as .flac files. FLAC is "lossless": the sound is exactly the same as an uncompressed .wav, but it takes about half the space: an hour that would be about 350 MB as .wav is usually 150–200 MB (a noisier room compresses a little less). Windows 10 and 11, Macs, phones and VLC all play .flac. If the power fails while recording, everything up to the last few seconds is still saved.</p>
-        <h3>Making old recordings smaller</h3>
-        <p>Recordings made with earlier versions of Churchie are .wav files (the list shows <strong>WAV</strong> next to them). Select one and press <strong>Make smaller</strong>: Churchie turns it into a .flac with exactly the same sound. It checks every part of the new file against the old one before removing the .wav, and the recording keeps its date.</p>
-        <p class="note">To send a recording on WhatsApp, which limits file sizes, it still needs converting to MP3 first, for example with VLC (<strong>Media → Convert / Save</strong>). MP3 is much smaller but not lossless, which is why Churchie keeps the full-quality .flac.</p>
+        <h3>Making recordings smaller</h3>
+        <p>Select a recording and press <strong>Make smaller</strong> to turn it into an MP3. Churchie asks first, then saves it as an MP3 of about 58 MB an hour (an hour of .flac is usually 150–200 MB, and of .wav about 350 MB). MP3 leaves out parts of the sound that people can't hear, so listeners won't notice a difference, and MP3s play on any phone or computer and can be shared on WhatsApp.</p>
+        <p>This works for .flac recordings and for .wav recordings made with versions before 0.5 (the list shows <strong>FLAC</strong>, <strong>WAV</strong> or <strong>MP3</strong> next to each one). Churchie checks that the new MP3 is complete and lasts as long as the recording before it replaces the original, and the recording keeps its date. An hour takes about a minute.</p>
+        <p class="note">The MP3 replaces the original file. If you want to keep a full-quality copy as well (for example to edit the sound later), press <strong>Open folder</strong> and copy the recording somewhere else first. On Linux, Make smaller uses the computer's MP3 encoder, which comes with VLC; if Churchie says it is missing, run <code>sudo apt install libmp3lame0</code>.</p>
       </section>
 
       <section id="going-live">

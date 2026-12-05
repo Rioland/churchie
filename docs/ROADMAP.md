@@ -25,6 +25,7 @@ Churchie is built in stages so each one is usable and reviewable on its own.
 - ✅ Rename pictures/videos, schedule items and recordings (F2) — v0.4
 - ✅ Video volume control: Mute button, volume bar and M key under Preview and Live; volume remembered — v0.5
 - ✅ Recordings saved as lossless .flac (about half the size of .wav), and "Make smaller" for old .wav recordings — v0.5
+- ✅ "Make smaller" turns .flac and .wav recordings into MP3 (128 kbps, about 58 MB an hour) with the LAME encoder — v0.6
 - More transition styles (slide, zoom), per-item transition choice
 - Per-song theme override
 
