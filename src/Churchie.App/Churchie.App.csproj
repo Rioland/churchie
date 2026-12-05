@@ -66,6 +66,23 @@
     </ItemGroup>
   </Target>
 
+  <!--
+    LAME, the MP3 encoder that "Make smaller" uses (Services/LameMp3Encoder.cs). It is native
+    code too, built from LAME's source by build/build-lame.sh and kept in native/lame/.
+      Windows: libmp3lame.dll next to Churchie.exe
+      macOS:   libmp3lame.dylib (one file for Apple Silicon and Intel) inside Churchie.app
+      Linux:   the system's copy (package libmp3lame0, installed along with VLC)
+    Like VLC, it stays a real file next to the program instead of being packed inside it.
+  -->
+  <ItemGroup Condition="'$(RuntimeIdentifier)' == 'win-x64' Or ('$(RuntimeIdentifier)' == '' And $([MSBuild]::IsOSPlatform('Windows')))">
+    <None Include="..\..\native\lame\win-x64\libmp3lame.dll" Link="libmp3lame.dll"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+  </ItemGroup>
+  <ItemGroup Condition="$(RuntimeIdentifier.StartsWith('osx')) Or ('$(RuntimeIdentifier)' == '' And $([MSBuild]::IsOSPlatform('OSX')))">
+    <None Include="..\..\native\lame\osx\libmp3lame.dylib" Link="libmp3lame.dylib"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\Churchie.Core\Churchie.Core.csproj" />
   </ItemGroup>

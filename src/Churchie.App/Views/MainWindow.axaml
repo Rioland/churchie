@@ -410,7 +410,7 @@
                     <Button Content="Play" Command="{Binding PlayRecordingCommand}" />
                     <Button Content="Rename" Command="{Binding RenameRecordingCommand}" />
                     <Button Content="Make smaller" Command="{Binding ShrinkRecordingCommand}"
-                            ToolTip.Tip="Turn an old .wav recording into a .flac: exactly the same sound, about half the size" />
+                            ToolTip.Tip="Turn the recording into an MP3: sounds the same, a fraction of the size, plays on any phone" />
                     <Button Content="Delete" Command="{Binding DeleteRecordingCommand}" />
                     <Button Content="Open folder" Command="{Binding OpenRecordingsFolderCommand}" />
                   </StackPanel>

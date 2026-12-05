@@ -18,6 +18,12 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp -R "$PUBLISH_DIR"/. "$APP/Contents/MacOS/"
 chmod +x "$APP/Contents/MacOS/Churchie"
 
+# The MP3 encoder for "Make smaller" comes with the published files (native/lame/osx).
+if [ ! -f "$APP/Contents/MacOS/libmp3lame.dylib" ]; then
+  echo "!! The MP3 encoder (libmp3lame.dylib) is missing from the Mac build - Make smaller wouldn't work." >&2
+  exit 1
+fi
+
 # The video engine (VLC), taken from the official VLC app — see get-vlc-mac.sh.
 bash "$ROOT/build/get-vlc-mac.sh" "$APP" "$RID"
 

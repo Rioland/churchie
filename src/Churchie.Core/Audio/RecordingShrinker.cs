@@ -1,68 +1,121 @@
 namespace Churchie.Core.Audio;
 
 /// <summary>
-/// Makes an old .wav recording smaller by turning it into a .flac with exactly the same sound.
+/// "Make smaller": turns a recording (.wav or .flac) into an MP3.
+///
+/// Why MP3: an hour of one microphone takes about 58 MB as MP3, against about 345 MB as .wav
+/// and 150–200 MB as .flac, and MP3s play on every phone and computer and in WhatsApp.
+/// MP3 saves space by leaving out details of the sound that people can't hear. At the
+/// bitrates used here (see <see cref="BitrateFor"/>) listeners can't tell it from the original.
 ///
 /// Safety first, because a sermon recording can't be made again:
-///   1. the .flac is written under a temporary name ("….flac.part");
-///   2. it is read back and compared with the .wav, sample by sample;
-///   3. only if every sample matches is it given its real name and the .wav removed.
-/// If anything goes wrong, the .wav is left exactly as it was.
+///   1. the MP3 is written under a temporary name ("….mp3.part");
+///   2. it is checked: it must be a complete MP3 that lasts as long as the recording;
+///   3. only then is it given its real name and the original removed.
+/// If anything goes wrong, the original is left exactly as it was.
 /// </summary>
 public static class RecordingShrinker
 {
-    private const int PieceSize = 1 << 16; // samples handled at a time
+    private const int PieceSize = 1 << 16; // samples per channel handled at a time
 
-    /// <summary>True for recordings that can be made smaller (.wav files).</summary>
+    /// <summary>The kinds of recording that can be made smaller.</summary>
+    private static readonly string[] ShrinkableExtensions = { ".wav", ".flac" };
+
+    /// <summary>
+    /// Kilobits per second for the MP3. 128 for a single channel (Churchie records one
+    /// microphone), 192 for stereo. Both are well above what speech and music need to sound
+    /// the same as the original, while still being a fraction of the size.
+    /// </summary>
+    public static int BitrateFor(int channels) => channels == 1 ? 128 : 192;
+
+    /// <summary>True for recordings that can be made smaller (.wav and .flac; an .mp3 already is).</summary>
     public static bool CanShrink(string path) =>
-        string.Equals(Path.GetExtension(path), ".wav", StringComparison.OrdinalIgnoreCase);
+        ShrinkableExtensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Converts a .wav recording to .flac and removes the .wav. Returns the new file's path.</summary>
+    /// <summary>Roughly how many bytes the MP3 of a single-microphone recording this long will take.</summary>
+    public static long EstimateSize(TimeSpan duration) =>
+        (long)(duration.TotalSeconds * BitrateFor(1) * 1000 / 8);
+
+    /// <summary>Turns a recording into an .mp3 and removes the original. Returns the new file's path.</summary>
+    /// <param name="makeEncoder">Makes the MP3 encoder (the app passes LAME; tests pass a pretend one).</param>
     /// <param name="progress">Told how far along it is, from 0 to 1.</param>
-    /// <exception cref="IOException">A .flac with that name already exists, or the disk is full.</exception>
-    /// <exception cref="InvalidDataException">The .wav can't be read, or the check found a difference.</exception>
-    public static string Shrink(string wavPath, IProgress<double>? progress = null, CancellationToken cancel = default)
+    /// <exception cref="IOException">An .mp3 with that name already exists, or the disk is full.</exception>
+    /// <exception cref="InvalidDataException">The recording can't be read, or the new MP3 failed the check.</exception>
+    public static string Shrink(string path, Mp3EncoderMaker makeEncoder, IProgress<double>? progress = null, CancellationToken cancel = default)
     {
-        var flacPath = Path.ChangeExtension(wavPath, ".flac");
-        if (File.Exists(flacPath))
-            throw new IOException($"There is already a recording called \"{Path.GetFileName(flacPath)}\".");
+        var mp3Path = Path.ChangeExtension(path, ".mp3");
+        if (File.Exists(mp3Path))
+            throw new IOException($"There is already a recording called \"{Path.GetFileName(mp3Path)}\".");
 
-        var temporary = flacPath + ".part";
-        var originalTime = File.GetLastWriteTime(wavPath);
+        var temporary = mp3Path + ".part";
+        var originalTime = File.GetLastWriteTime(path);
         progress = progress is null ? null : new EveryPercent(progress);
         try
         {
-            // 1. Write the .flac (the first half of the progress bar)
-            using (var wav = new WavReader(wavPath))
-            using (var flac = new FlacWriter(temporary, wav.SampleRate, wav.Channels))
+            // 1. Write the MP3
+            long samplesRead;
+            int sampleRate;
+            using (var sound = new RecordingSoundReader(path))
             {
-                var piece = new short[PieceSize * wav.Channels];
-                long done = 0;
-                int count;
-                while ((count = wav.Read(piece)) > 0)
-                {
-                    cancel.ThrowIfCancellationRequested();
-                    flac.Write(piece.AsSpan(0, count));
-                    done += count / wav.Channels;
-                    progress?.Report(0.5 * done / Math.Max(1, wav.TotalSamples));
-                }
+                if (sound.Channels > 2)
+                    throw new InvalidDataException($"An MP3 can hold one or two channels, but this recording has {sound.Channels}.");
+                sampleRate = sound.SampleRate;
+
+                using var encoder = makeEncoder(sound.SampleRate, sound.Channels, BitrateFor(sound.Channels));
+                using var output = File.Create(temporary);
+                samplesRead = Encode(sound, encoder, output, progress, cancel);
+                encoder.Finish(output);
             }
+            if (samplesRead == 0)
+                throw new InvalidDataException("The recording is empty, so there is nothing to make smaller.");
 
-            // 2. Read it back and compare (the second half)
-            CheckSameSound(wavPath, temporary, progress, cancel);
+            // 2. Check it
+            CheckMp3(temporary, (double)samplesRead / sampleRate);
 
-            // 3. Swap them over. The .flac keeps the recording's date, so the list order doesn't change.
-            File.Move(temporary, flacPath);
-            File.SetLastWriteTime(flacPath, originalTime);
-            File.Delete(wavPath);
+            // 3. Swap them over. The MP3 keeps the recording's date, so the list order doesn't change.
+            File.Move(temporary, mp3Path);
+            File.SetLastWriteTime(mp3Path, originalTime);
+            File.Delete(path);
             progress?.Report(1);
-            return flacPath;
+            return mp3Path;
         }
         catch
         {
             try { File.Delete(temporary); } catch (IOException) { /* nothing more we can do */ }
             throw;
         }
+    }
+
+    /// <summary>Feeds all of the recording's sound to the encoder. Returns how many samples (per channel) it read.</summary>
+    private static long Encode(RecordingSoundReader sound, IMp3Encoder encoder, Stream output, IProgress<double>? progress, CancellationToken cancel)
+    {
+        var piece = new short[PieceSize * sound.Channels];
+        long done = 0;
+        int count;
+        while ((count = sound.Read(piece)) > 0)
+        {
+            cancel.ThrowIfCancellationRequested();
+            encoder.Encode(piece.AsSpan(0, count), output);
+            done += count / sound.Channels;
+            // The length is unknown for a .flac cut off by a power failure: then no percentage.
+            if (sound.TotalSamples > 0)
+                progress?.Report(0.95 * Math.Min(1, (double)done / sound.TotalSamples));
+        }
+        return done;
+    }
+
+    /// <summary>Throws unless the file is a complete MP3 about as long as the recording.</summary>
+    private static void CheckMp3(string mp3Path, double expectedSeconds)
+    {
+        var mp3 = Mp3Info.Check(mp3Path)
+                  ?? throw new InvalidDataException("The new MP3 file came out incomplete.");
+
+        // An MP3 is never shorter than its sound, but the encoder adds a little silence at the
+        // start and end to fill whole frames (well under a quarter of a second).
+        var seconds = mp3.Duration.TotalSeconds;
+        if (seconds < expectedSeconds - 0.01 || seconds > expectedSeconds + 0.25)
+            throw new InvalidDataException(
+                $"The new MP3 lasts {seconds:0.00} seconds but the recording lasts {expectedSeconds:0.00}.");
     }
 
     /// <summary>Passes on progress only when it has grown by a whole percent, so the window isn't flooded.</summary>
@@ -77,33 +130,5 @@ public static class RecordingShrinker
             _lastPercent = percent;
             inner.Report(value);
         }
-    }
-
-    /// <summary>Throws unless the two files hold exactly the same samples.</summary>
-    private static void CheckSameSound(string wavPath, string flacPath, IProgress<double>? progress, CancellationToken cancel)
-    {
-        using var wav = new WavReader(wavPath);
-        using var flac = new FlacReader(flacPath);
-        if (flac.Info.SampleRate != wav.SampleRate || flac.Info.Channels != wav.Channels || flac.Info.TotalSamples != wav.TotalSamples)
-            throw new InvalidDataException("The new file doesn't match the recording.");
-
-        var block = Array.Empty<int>();
-        var expected = new short[FlacWriter.BlockSize * wav.Channels];
-        long done = 0;
-        int frames;
-        while ((frames = flac.ReadBlock(ref block)) > 0)
-        {
-            cancel.ThrowIfCancellationRequested();
-            var count = frames * wav.Channels;
-            if (wav.Read(expected.AsSpan(0, count)) != count)
-                throw new InvalidDataException("The new file is longer than the recording.");
-            for (var i = 0; i < count; i++)
-                if (block[i] != expected[i])
-                    throw new InvalidDataException("The new file doesn't sound exactly like the recording.");
-            done += frames;
-            progress?.Report(0.5 + 0.5 * done / Math.Max(1, wav.TotalSamples));
-        }
-        if (flac.WasCutOff || done != wav.TotalSamples)
-            throw new InvalidDataException("The new file is shorter than the recording.");
     }
 }

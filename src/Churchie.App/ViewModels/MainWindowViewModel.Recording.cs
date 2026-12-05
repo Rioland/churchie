@@ -17,6 +17,8 @@ public sealed class RecordingItemViewModel
         Name = file.Name;
         Size = file.Size;
         CanShrink = file.CanShrink;
+        Format = file.Format;
+        Duration = file.Duration;
         var length = file.Duration is { } d ? RecordingFiles.FormatDuration(d) : "unknown length";
         Details = $"{length}  ·  {RecordingFiles.FormatSize(file.Size)}  ·  {file.Format}  ·  {file.Modified:d MMM yyyy, HH:mm}";
     }
@@ -25,8 +27,13 @@ public sealed class RecordingItemViewModel
     public string Name { get; }
     public long Size { get; }
 
-    /// <summary>True for an old .wav recording that "Make smaller" can turn into a .flac.</summary>
+    /// <summary>True for a .wav or .flac recording that "Make smaller" can turn into an MP3.</summary>
     public bool CanShrink { get; }
+
+    /// <summary>"FLAC", "MP3" or "WAV".</summary>
+    public string Format { get; }
+
+    public TimeSpan? Duration { get; }
 
     public string Details { get; }
 }
@@ -378,24 +385,40 @@ public partial class MainWindowViewModel
     }
 
     /// <summary>
-    /// Turns an old .wav recording into a .flac with exactly the same sound, in about half the
-    /// space. The work (and a sample-by-sample check) happens in Core's RecordingShrinker, in the
-    /// background so the window keeps working; the .wav is only removed once the check passes.
+    /// Turns a .wav or .flac recording into an MP3: about a sixth of a .wav's size, and it plays
+    /// on any phone or computer. Asks first, because the original file is replaced. The work (and
+    /// the check of the new file) happens in Core's RecordingShrinker, in the background so the
+    /// window keeps working; LameMp3Encoder does the actual MP3 encoding.
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanShrinkSelectedRecording))]
     private async Task ShrinkRecordingAsync()
     {
-        if (SelectedRecording is not { CanShrink: true } recording) return;
+        if (SelectedRecording is not { CanShrink: true } recording || Dialogs is null) return;
+        if (IsRecording && recording.FilePath == _recorder.FilePath)
+        {
+            RecordingStatus = "Stop the recording before making it smaller.";
+            return;
+        }
+
+        var newSize = recording.Duration is { } length
+            ? "about " + RecordingFiles.FormatSize(RecordingShrinker.EstimateSize(length))
+            : "a fraction of the size";
+        var question =
+            $"\"{recording.Name}\" will become an MP3 of {newSize}, instead of {RecordingFiles.FormatSize(recording.Size)}. " +
+            "It will sound the same, and MP3s play on any phone or computer and in WhatsApp.\n\n" +
+            $"The {recording.Format} file is then replaced by the MP3.";
+        if (!await Dialogs.ConfirmAsync("Make smaller", question, "Make smaller")) return;
 
         IsShrinking = true;
         // Progress<T> passes each report back to the window's thread, so the label can be updated.
         var progress = new Progress<double>(done => RecordingStatus = $"Making \"{recording.Name}\" smaller… {done:P0}");
+        RecordingStatus = $"Making \"{recording.Name}\" smaller…";
         try
         {
-            var flac = await Task.Run(() => RecordingShrinker.Shrink(recording.FilePath, progress));
-            RefreshRecordings(select: flac);
-            var newSize = RecordingFiles.FormatSize(new FileInfo(flac).Length);
-            RecordingStatus = $"Done: \"{recording.Name}\" is now {newSize} instead of {RecordingFiles.FormatSize(recording.Size)}, with exactly the same sound.";
+            var mp3 = await Task.Run(() => RecordingShrinker.Shrink(recording.FilePath, LameMp3Encoder.Create, progress));
+            RefreshRecordings(select: mp3);
+            var mp3Size = RecordingFiles.FormatSize(new FileInfo(mp3).Length);
+            RecordingStatus = $"Done: \"{recording.Name}\" is now an MP3 of {mp3Size} instead of {RecordingFiles.FormatSize(recording.Size)}.";
         }
         catch (Exception ex)
         {

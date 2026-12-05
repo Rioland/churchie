@@ -58,6 +58,11 @@ case "$RID" in
       echo "!! VLC (libvlc/${RID}/libvlc.dll and plugins) is missing from the Windows build - videos wouldn't play." >&2
       exit 1
     fi
+    # "Make smaller" needs the MP3 encoder next to Churchie.exe too.
+    if [ ! -f "$STAGE/libmp3lame.dll" ]; then
+      echo "!! The MP3 encoder (libmp3lame.dll) is missing from the Windows build - Make smaller wouldn't work." >&2
+      exit 1
+    fi
     make_zip "$(dirname "$STAGE")" Churchie "$DIST/Churchie-${RID}.zip"
     # The Setup.exe needs NSIS. Without it (e.g. on a Mac) the .zip is still made.
     if command -v makensis >/dev/null 2>&1 || [ -x "/c/Program Files (x86)/NSIS/makensis.exe" ] \
