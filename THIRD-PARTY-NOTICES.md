@@ -2,8 +2,9 @@
 
 ## Bibles included with Churchie
 
-The files in `src/Churchie.App/Bibles/` are built by `tools/bibles/convert.py`. The Bible
-text is unchanged; only the file format is converted.
+The files in `src/Churchie.App/Bibles/` are built by `tools/bibles/convert.py` (and
+`tools/bibles/convert_atoka.py` for the Àtọ̀ka Bible). The Bible text is unchanged; only the
+file format is converted.
 
 | File | Translation | Licence | Source |
 | --- | --- | --- | --- |
@@ -14,6 +15,7 @@ text is unchanged; only the file format is converted.
 | `en-ylt.json.gz` | Young's Literal Translation (1898) | Public domain | scrollmapper/bible_databases |
 | `en-web.json.gz` | World English Bible | Public domain ("World English Bible" is a trademark of eBible.org) | BibleNLP/ebible, from eBible.org |
 | `yo-oycb.json.gz` | Open Yoruba Contemporary Bible (Bíbélì Mímọ́ Yorùbá Òde-Òní) | CC BY-SA 4.0 | BibleNLP/ebible, from eBible.org |
+| `yo-atoka.json.gz` | Bíbélì Mímọ́ Àtọ̀ka (Catholic Yoruba Bible, with the deuterocanonical books) | © Bishop Michael Olatunji Fagun; used with permission | the Bibeli Mimo Atoka app (Rioland/dbbibleapp) |
 
 ### Open Yoruba Contemporary Bible — required attribution
 
@@ -25,6 +27,21 @@ text is unchanged; only the file format is converted.
 `yo-oycb.json.gz` is a reformatted copy of that work and is itself shared under CC BY-SA 4.0.
 Churchie shows this notice in the Scripture tab whenever the Yoruba Bible is selected. This use
 does not imply endorsement by Biblica, Inc.
+
+### Bíbélì Mímọ́ Àtọ̀ka — used with permission
+
+> Bíbélì Mímọ́ Àtọ̀ka © Most Rev. Michael Olatunji Fagun, Bishop Emeritus of Ekiti.
+> Authorized Yoruba translation of the Jerusalem Bible (Les Éditions du Cerf, Paris), published
+> by St. Paul Publishers (Pauline Press) since 1991.
+
+This translation is **not** openly licensed. It is included in Churchie with the permission of
+its rights holders; that permission does not extend to other uses of `yo-atoka.json.gz`. Churchie
+shows the notice above in the Scripture tab whenever this Bible is selected.
+
+`tools/bibles/convert_atoka.py` reads the chapter files of the Bibeli Mimo Atoka app. Besides
+changing the format, it repairs slips in those files (mistyped or missing verse numbers, a few
+passages pasted into the wrong chapter, some text typed in an old Yoruba font), each one listed in
+the script. Job 21 is left empty because the app's file for it holds a second copy of Job 22.
 
 ### Berean Standard Bible
 

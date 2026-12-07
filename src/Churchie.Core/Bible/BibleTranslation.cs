@@ -13,7 +13,7 @@ public sealed class BibleTranslation
     /// <summary>Copyright / licence line to show users (some licences require it).</summary>
     public string Copyright { get; init; } = "";
 
-    /// <summary>Finds a book by its standard number (1 = Genesis ... 66 = Revelation).</summary>
+    /// <summary>Finds a book by its number (1 = Genesis ... 66 = Revelation; 67-73 see <see cref="BookNames.Deuterocanonical"/>).</summary>
     public BibleBook? GetBook(int number) => Books.FirstOrDefault(b => b.Number == number);
 
     public override string ToString() => $"{Abbreviation} — {Name}";
@@ -21,7 +21,7 @@ public sealed class BibleTranslation
 
 public sealed class BibleBook
 {
-    /// <summary>Standard book number: 1 = Genesis ... 66 = Revelation.</summary>
+    /// <summary>Book number: 1 = Genesis ... 66 = Revelation; 67-73 are the deuterocanonical books.</summary>
     public required int Number { get; init; }
 
     /// <summary>Display name in the translation's own language.</summary>

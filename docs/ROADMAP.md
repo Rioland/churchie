@@ -7,6 +7,7 @@ Churchie is built in stages so each one is usable and reviewable on its own.
 - Schedule / Preview / Live workflow, projector output, Black / Clear / Logo
 - Song library, editor, search, `.txt` and OpenLyrics import
 - Seven free Bibles built in (KJV, WEB, BSB, ASV, BBE, YLT, Yoruba OYCB), reference parser, Import Bible (Zefania / OpenSong / OSIS XML)
+- ✅ Catholic Yoruba Bible Bíbélì Mímọ́ Àtọ̀ka (with permission), with the deuterocanonical books (Tobit, Judith, Wisdom, Sirach, Baruch, 1–2 Maccabees); long verses in parts get one slide per part — v0.7
 - Picture backgrounds and themes, live theme editing
 - Sound recorder (Record tab): microphone choice, level meter, pause/resume, saved as .wav (lossless .flac from v0.5)
 - Colour picker for text and background colours; picture size option (fill the screen / show whole picture / stretch) for backgrounds and picture slides
@@ -35,7 +36,7 @@ Churchie is built in stages so each one is usable and reviewable on its own.
 - PowerPoint / PDF presentations as schedule items (rendered to images)
 - Song arrangement (V1 C V2 C B C) without duplicating text
 - Multiple Bibles side by side (e.g. English + Yoruba on one slide)
-- Catholic Bibles with deuterocanonical books (Douay-Rheims)
+- An English Catholic Bible with the deuterocanonical books (Douay-Rheims) — the app supports these books since v0.7
 
 ## Phase 4 — Beyond one screen
 

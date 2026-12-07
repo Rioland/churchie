@@ -183,6 +183,12 @@ public static class BibleLoader
         "1Pet", "2Pet", "1John", "2John", "3John", "Jude", "Rev",
     };
 
+    /// <summary>OSIS codes of the deuterocanonical books, with Churchie's numbers for them.</summary>
+    private static readonly Dictionary<string, int> OsisDeuterocanonicalCodes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Jdt"] = 67, ["Wis"] = 68, ["Tob"] = 69, ["Sir"] = 70, ["Bar"] = 71, ["1Macc"] = 72, ["2Macc"] = 73,
+    };
+
     private static BibleTranslation LoadOsis(XDocument doc, string fallbackAbbreviation)
     {
         var root = doc.Root!;
@@ -234,9 +240,10 @@ public static class BibleLoader
         var parts = osisId.Split(' ', StringSplitOptions.RemoveEmptyEntries)[0].Split('.');
         if (parts.Length < 3) return null;
 
-        var book = Array.FindIndex(OsisBookCodes, code => string.Equals(code, parts[0], StringComparison.OrdinalIgnoreCase));
-        if (book < 0 || !int.TryParse(parts[1], out var chapter) || !int.TryParse(parts[2], out var verse)) return null;
-        return (book + 1, chapter, verse);
+        var index = Array.FindIndex(OsisBookCodes, code => string.Equals(code, parts[0], StringComparison.OrdinalIgnoreCase));
+        var book = index >= 0 ? index + 1 : OsisDeuterocanonicalCodes.GetValueOrDefault(parts[0], 0);
+        if (book == 0 || !int.TryParse(parts[1], out var chapter) || !int.TryParse(parts[2], out var verse)) return null;
+        return (book, chapter, verse);
     }
 
     /// <summary>Footnotes and section headings are not part of the verse text (canonical psalm titles are).</summary>

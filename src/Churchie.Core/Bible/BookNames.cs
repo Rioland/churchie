@@ -4,8 +4,8 @@ using System.Text;
 namespace Churchie.Core.Bible;
 
 /// <summary>
-/// The 66 books in standard order, plus common abbreviations.
-/// Used to understand what people type ("1 Cor 13", "Jn 3:16", "Ps 23").
+/// The 66 books in standard order, the deuterocanonical books of Catholic Bibles, and common
+/// abbreviations. Used to understand what people type ("1 Cor 13", "Jn 3:16", "Ps 23", "Sir 3").
 /// </summary>
 public static class BookNames
 {
@@ -22,6 +22,17 @@ public static class BookNames
         "1 Peter", "2 Peter", "1 John", "2 John", "3 John", "Jude", "Revelation",
     };
 
+    /// <summary>
+    /// The deuterocanonical books (in Catholic Bibles; Protestant Bibles call them the Apocrypha),
+    /// numbered as in the Zefania Bible format so Bible files from elsewhere agree with ours.
+    /// A Bible that has them lists them in its own order (Tobit after Nehemiah, and so on).
+    /// </summary>
+    public static readonly IReadOnlyDictionary<int, string> Deuterocanonical = new Dictionary<int, string>
+    {
+        [67] = "Judith", [68] = "Wisdom", [69] = "Tobit", [70] = "Sirach", [71] = "Baruch",
+        [72] = "1 Maccabees", [73] = "2 Maccabees",
+    };
+
     /// <summary>Abbreviations that are NOT simply the start of the book's name.</summary>
     private static readonly Dictionary<string, string> Aliases = new()
     {
@@ -36,22 +47,29 @@ public static class BookNames
         ["phm"] = "philemon", ["phlm"] = "philemon",
         ["jas"] = "james", ["jm"] = "james",
         ["rv"] = "revelation", ["revelations"] = "revelation", ["revelationofjohn"] = "revelation",
+        ["ecclesiasticus"] = "sirach", ["ecclus"] = "sirach", ["wisdomofsolomon"] = "wisdom",
+        ["tobias"] = "tobit", ["tb"] = "tobit", ["jdt"] = "judith", ["jth"] = "judith",
     };
 
     private sealed record Entry(int Number, int Prefix, string Key);
 
-    // e.g. "1 Samuel" -> (Number 9, Prefix 1, Key "samuel")
+    // e.g. "1 Samuel" -> (Number 9, Prefix 1, Key "samuel"). The 66 books come first, so a
+    // short "Ju" still means Judges and not Judith.
     private static readonly IReadOnlyList<Entry> Entries = English
-        .Select((name, i) =>
+        .Select((name, i) => (Number: i + 1, Name: name))
+        .Concat(Deuterocanonical.OrderBy(pair => pair.Key).Select(pair => (Number: pair.Key, Name: pair.Value)))
+        .Select(book =>
         {
-            var prefix = char.IsDigit(name[0]) ? name[0] - '0' : 0;
-            var rest = prefix > 0 ? name[2..] : name;
-            return new Entry(i + 1, prefix, Normalize(rest));
+            var prefix = char.IsDigit(book.Name[0]) ? book.Name[0] - '0' : 0;
+            var rest = prefix > 0 ? book.Name[2..] : book.Name;
+            return new Entry(book.Number, prefix, Normalize(rest));
         })
         .ToList();
 
     public static string EnglishName(int number) =>
-        number >= 1 && number <= English.Count ? English[number - 1] : $"Book {number}";
+        number >= 1 && number <= English.Count ? English[number - 1]
+        : Deuterocanonical.TryGetValue(number, out var name) ? name
+        : $"Book {number}";
 
     /// <summary>
     /// Works out which book was meant. <paramref name="prefix"/> is the leading

@@ -109,6 +109,43 @@ public class ScriptureTests
         Assert.Contains("is my shepherd", slides[0].Text);
     }
 
+    [Theory]
+    [InlineData("Ju 1", 7)]         // a short name still means Judges...
+    [InlineData("Jude 1", 65)]
+    [InlineData("Judith 2", 67)]    // ...the deuterocanonical books need their own name
+    [InlineData("Jdt 2", 67)]
+    [InlineData("Wis 1", 68)]
+    [InlineData("Tob 1", 69)]
+    [InlineData("Sir 3", 70)]
+    [InlineData("Ecclus 3", 70)]
+    [InlineData("Eccl 3", 21)]      // Ecclesiastes, not Ecclesiasticus
+    [InlineData("Bar 1", 71)]
+    [InlineData("1 Macc 2", 72)]
+    [InlineData("II Maccabees 7", 73)]
+    public void Understands_the_names_of_the_deuterocanonical_books(string typed, int book)
+    {
+        Assert.True(ScriptureReference.TryParse(typed, null, out var reference, out _));
+        Assert.Equal(book, reference!.BookNumber);
+    }
+
+    [Fact]
+    public void A_verse_in_several_paragraphs_gets_a_slide_for_each()
+    {
+        var book = new BibleBook
+        {
+            Number = 17, Name = "Esther",
+            Chapters = new[] { new[] { "First.", "Second.\n\n(1) Part one.\n\n(2) Part two.", "Third.", "Fourth." } },
+        };
+        var bible = new BibleTranslation { Abbreviation = "TST", Name = "Test", Books = new[] { book } };
+        var passage = new Passage(bible, book, new ScriptureReference(17, 1, 1, 4),
+            book.Chapters[0].Select((t, i) => new Verse(i + 1, t)).ToList());
+
+        var slides = SlideBuilder.FromPassage(passage, versesPerSlide: 2);
+
+        Assert.Equal(new[] { "1:1", "1:2", "1:2 (2)", "1:2 (3)", "1:3-4" }, slides.Select(s => s.Label));
+        Assert.Equal(new[] { "1 First.", "2 Second.", "(1) Part one.", "(2) Part two.", "3 Third. 4 Fourth." }, slides.Select(s => s.Text));
+    }
+
     [Fact]
     public void Loads_zefania_xml()
     {

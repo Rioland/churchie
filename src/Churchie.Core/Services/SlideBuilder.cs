@@ -31,16 +31,44 @@ public static class SlideBuilder
         var slides = new List<Slide>();
         var size = Math.Max(1, versesPerSlide);
         var chapter = passage.Reference.Chapter;
+        var group = new List<Verse>();
 
-        foreach (var group in Chunk(passage.Verses, size))
+        void AddGroup()
         {
+            if (group.Count == 0) return;
             var first = group[0].Number;
             var last = group[^1].Number;
             var range = first == last ? $"{chapter}:{first}" : $"{chapter}:{first}-{last}";
             var text = string.Join(" ", group.Select(v => showVerseNumbers ? $"{v.Number} {v.Text}" : v.Text));
-            var footer = $"{passage.Book.Name} {range} ({passage.Bible.Abbreviation})";
-            slides.Add(new Slide(SlideKind.Scripture, range, text, footer));
+            slides.Add(new Slide(SlideKind.Scripture, range, text, Footer(range)));
+            group.Clear();
         }
+
+        string Footer(string range) => $"{passage.Book.Name} {range} ({passage.Bible.Abbreviation})";
+
+        foreach (var verse in passage.Verses)
+        {
+            // A few verses are made of several paragraphs, separated by a blank line: the long
+            // Greek additions to Esther in a Catholic Bible, for instance. Each paragraph gets its
+            // own slide ("4:17", "4:17 (2)", ...) so the text stays big enough to read.
+            var paragraphs = verse.Text.Split("\n\n", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (paragraphs.Length > 1)
+            {
+                AddGroup();
+                var range = $"{chapter}:{verse.Number}";
+                for (var i = 0; i < paragraphs.Length; i++)
+                {
+                    var label = i == 0 ? range : $"{range} ({i + 1})";
+                    var text = showVerseNumbers && i == 0 ? $"{verse.Number} {paragraphs[i]}" : paragraphs[i];
+                    slides.Add(new Slide(SlideKind.Scripture, label, text, Footer(range)));
+                }
+                continue;
+            }
+
+            group.Add(verse);
+            if (group.Count == size) AddGroup();
+        }
+        AddGroup();
         return slides;
     }
 
