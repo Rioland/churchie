@@ -25,3 +25,6 @@ TestResults/
 
 # Netlify CLI link state
 .netlify/
+
+# Python
+__pycache__/
