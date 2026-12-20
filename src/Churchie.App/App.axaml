@@ -80,13 +80,50 @@
       <Setter Property="CornerRadius" Value="6" />
     </Style>
 
-    <!-- Recording level meter: green normally, red when the sound is too loud. -->
-    <Style Selector="ProgressBar.level">
-      <Setter Property="Foreground" Value="#3DD68C" />
-      <Setter Property="Background" Value="#161925" />
+    <!-- Record tab: round "transport" buttons (Pause, Play, Stop, Skip, Record), like a sound editor's. -->
+    <Style Selector="Button.transport">
+      <Setter Property="Width" Value="40" />
+      <Setter Property="Height" Value="40" />
+      <Setter Property="CornerRadius" Value="20" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Background" Value="#262A3A" />
+      <Setter Property="Foreground" Value="#E6E8F2" />
     </Style>
-    <Style Selector="ProgressBar.level.clip">
+    <Style Selector="Button.transport PathIcon">
+      <Setter Property="Width" Value="14" />
+      <Setter Property="Height" Value="14" />
+    </Style>
+    <Style Selector="Button.transport.record">
       <Setter Property="Foreground" Value="#E5484D" />
+    </Style>
+    <!-- Lit up while it is happening: playing, paused, recording. -->
+    <Style Selector="Button.transport.on /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#3B4466" />
+    </Style>
+    <Style Selector="Button.transport.record.on /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#5A2228" />
+    </Style>
+
+    <!-- Record tab: the big clock ("00 h 01 m 23 s"). Even-width digits, so it doesn't wobble as it counts. -->
+    <Style Selector="Border.clock">
+      <Setter Property="Background" Value="#0E1018" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="12,5" />
+    </Style>
+    <Style Selector="Border.clock TextBlock">
+      <Setter Property="FontFamily" Value="Consolas, Menlo, Cascadia Mono, DejaVu Sans Mono" />
+      <Setter Property="FontSize" Value="24" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="#B7A6FF" />
+    </Style>
+
+    <!-- Smaller buttons, for rows of them in a narrow space. -->
+    <Style Selector="Button.small">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Padding" Value="8,3" />
+      <Setter Property="MinHeight" Value="26" />
     </Style>
 
     <Style Selector="Border.badge">
@@ -104,5 +141,16 @@
       <Setter Property="Background" Value="#28304D" />
     </Style>
   </Application.Styles>
+
+  <Application.Resources>
+    <!-- Icons for the Record tab's buttons, drawn on a 16×16 grid (shapes, not font characters,
+         so they look the same on every computer). -->
+    <StreamGeometry x:Key="IconPause">M3,2 H6.5 V14 H3 Z M9.5,2 H13 V14 H9.5 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconPlay">M4,1.5 L14.5,8 L4,14.5 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconStop">M2.5,2.5 H13.5 V13.5 H2.5 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconSkipStart">M2,2 H4.5 V14 H2 Z M14.5,2 L5.5,8 L14.5,14 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconSkipEnd">M11.5,2 H14 V14 H11.5 Z M1.5,2 L10.5,8 L1.5,14 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconRecord">M1.5,8 A6.5,6.5 0 1 0 14.5,8 A6.5,6.5 0 1 0 1.5,8 Z</StreamGeometry>
+  </Application.Resources>
 
 </Application>

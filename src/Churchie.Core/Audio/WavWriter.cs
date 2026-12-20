@@ -12,7 +12,7 @@ namespace Churchie.Core.Audio;
 /// few seconds means that even if the computer loses power in the middle of a sermon,
 /// the file on disk is still playable up to that point.
 /// </summary>
-public sealed class WavWriter : IDisposable
+public sealed class WavWriter : IRecordingWriter
 {
     public const int HeaderSize = 44;
     private const int BytesPerSample = 2; // 16-bit
@@ -78,6 +78,9 @@ public sealed class WavWriter : IDisposable
         _stream.Position = end;
         _stream.Flush();
     }
+
+    /// <summary>The same as <see cref="UpdateHeader"/>: what the recorder calls every few seconds.</summary>
+    public void Flush() => UpdateHeader();
 
     private void WriteHeader()
     {

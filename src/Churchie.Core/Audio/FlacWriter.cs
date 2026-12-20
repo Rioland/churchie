@@ -20,7 +20,7 @@ namespace Churchie.Core.Audio;
 /// up to that point. The total length in the file's header is only filled in by
 /// <see cref="Dispose"/>; until then it says "unknown", which players handle fine.
 /// </summary>
-public sealed class FlacWriter : IDisposable
+public sealed class FlacWriter : IRecordingWriter
 {
     /// <summary>Samples per block (per channel). 4096 is what the flac program itself uses.</summary>
     public const int BlockSize = 4096;

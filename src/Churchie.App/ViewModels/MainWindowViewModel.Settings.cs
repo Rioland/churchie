@@ -62,6 +62,7 @@ public partial class MainWindowViewModel
         SelectedTabIndex = Math.Max(0, _settings.SelectedTab);
         PictureFitIndex = Math.Clamp((int)_settings.PictureFit, 0, PictureFitChoices.Length - 1);
         VideoLoopIndex = _settings.LoopVideos ? 1 : 0;
+        RecordingFormatIndex = Math.Max(0, Array.IndexOf(Churchie.Core.Audio.RecordingFormats.All, _settings.RecordingFormat));
     }
 
     /// <summary>The menu choice nearest to a saved number of seconds.</summary>

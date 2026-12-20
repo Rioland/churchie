@@ -378,56 +378,117 @@
 
           <!-- Record: sermon / message recording -->
           <TabItem Header="Record">
-            <Grid ColumnDefinitions="400,16,*">
-              <StackPanel Grid.Column="0" Spacing="8">
-                <TextBlock Classes="header" Text="MICROPHONE" />
-                <DockPanel>
-                  <Button DockPanel.Dock="Right" Content="Refresh" Command="{Binding RefreshMicrophonesCommand}" Margin="6,0,0,0" />
-                  <!-- The microphone can't be changed while it is in use. -->
-                  <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Microphones}"
-                            SelectedItem="{Binding SelectedMicrophone, Mode=TwoWay}" IsEnabled="{Binding CanChooseMicrophone}" />
-                </DockPanel>
+            <!-- Laid out like a sound editor: the buttons, the clock and the level meter along the top;
+                 the track with the waveform in the middle and the saved recordings beside it;
+                 the microphone and the format underneath. -->
+            <DockPanel>
 
-                <!-- Level meter: turns red when the sound is too loud. -->
-                <ProgressBar Classes="level" Classes.clip="{Binding IsClipping}" Minimum="0" Maximum="1"
-                             Value="{Binding RecordingLevel}" Height="14" MinWidth="50" />
+              <!-- Top: Pause, Play, Stop, Skip to start, Skip to end, Record; the clock; the microphone level -->
+              <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                  <Button Classes="transport" Classes.on="{Binding IsSomethingPaused}" Command="{Binding TransportPauseCommand}"
+                          ToolTip.Tip="Pause (press again to carry on)">
+                    <PathIcon Data="{StaticResource IconPause}" />
+                  </Button>
+                  <Button Classes="transport" Classes.on="{Binding IsPlayingNow}" Command="{Binding TransportPlayCommand}"
+                          ToolTip.Tip="Play the recording picked on the right, from the line on the track">
+                    <PathIcon Data="{StaticResource IconPlay}" />
+                  </Button>
+                  <Button Classes="transport" Command="{Binding TransportStopCommand}"
+                          ToolTip.Tip="Stop: ends the recording (it is saved), or stops playing">
+                    <PathIcon Data="{StaticResource IconStop}" />
+                  </Button>
+                  <Button Classes="transport" Command="{Binding SkipToStartCommand}" ToolTip.Tip="Skip to the start">
+                    <PathIcon Data="{StaticResource IconSkipStart}" />
+                  </Button>
+                  <Button Classes="transport" Command="{Binding SkipToEndCommand}" ToolTip.Tip="Skip to the end">
+                    <PathIcon Data="{StaticResource IconSkipEnd}" />
+                  </Button>
+                  <Button Classes="transport record" Classes.on="{Binding IsRecording}" Command="{Binding StartRecordingCommand}"
+                          ToolTip.Tip="Record (a new file, in the format chosen below)">
+                    <PathIcon Data="{StaticResource IconRecord}" />
+                  </Button>
+                </StackPanel>
 
-                <TextBlock Text="{Binding RecordingTime}" FontSize="40" FontWeight="SemiBold" Margin="0,2,0,0" />
+                <!-- The big clock: the recording's length, or where playing is -->
+                <Border DockPanel.Dock="Left" Classes="clock" Margin="16,0" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding RecordingClock}" />
+                </Border>
 
-                <WrapPanel>
-                  <Button Classes="live" Content="● Record" Command="{Binding StartRecordingCommand}" Margin="0,0,6,4" />
-                  <Button Content="{Binding PauseButtonText}" Command="{Binding PauseRecordingCommand}" Margin="0,0,6,4" MinWidth="76" />
-                  <Button Content="■ Stop" Command="{Binding StopRecordingCommand}" Margin="0,0,16,4" />
-                  <Button Content="{Binding CheckLevelText}" Command="{Binding CheckLevelCommand}" Margin="0,0,6,4" />
-                </WrapPanel>
+                <!-- The microphone level, with a decibel scale; the box at the end lights red when it's too loud -->
+                <StackPanel VerticalAlignment="Center" Spacing="3">
+                  <TextBlock Classes="header" Text="MICROPHONE LEVEL" />
+                  <c:LevelMeter Level="{Binding RecordingLevel}" IsClipping="{Binding IsClipping}" />
+                </StackPanel>
+              </DockPanel>
 
-                <TextBlock Classes="hint" Text="{Binding RecordingStatus}" />
+              <!-- Bottom: which microphone, and which kind of file -->
+              <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="6" Margin="0,8,0,0">
+                <TextBlock Classes="hint" Text="Microphone" VerticalAlignment="Center" />
+                <!-- The microphone can't be changed while it is in use. -->
+                <ComboBox Width="250" ItemsSource="{Binding Microphones}"
+                          SelectedItem="{Binding SelectedMicrophone, Mode=TwoWay}" IsEnabled="{Binding CanChooseMicrophone}" />
+                <Button Content="Refresh" Command="{Binding RefreshMicrophonesCommand}"
+                        ToolTip.Tip="Look again for microphones (after plugging one in)" />
+                <TextBlock Classes="hint" Text="Format" VerticalAlignment="Center" Margin="14,0,0,0" />
+                <ComboBox Width="280" ItemsSource="{Binding RecordingFormatChoices}"
+                          SelectedIndex="{Binding RecordingFormatIndex, Mode=TwoWay}" IsEnabled="{Binding CanChooseFormat}"
+                          ToolTip.Tip="The kind of file new recordings are saved as" />
+                <Button Content="{Binding CheckLevelText}" Command="{Binding CheckLevelCommand}" Margin="14,0,0,0"
+                        ToolTip.Tip="Listen to the microphone without recording, to set the level before the service" />
               </StackPanel>
 
-              <DockPanel Grid.Column="2">
-                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-                  <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
-                    <Button Content="Play" Command="{Binding PlayRecordingCommand}" />
-                    <Button Content="Rename" Command="{Binding RenameRecordingCommand}" />
-                    <Button Content="Make smaller" Command="{Binding ShrinkRecordingCommand}"
-                            ToolTip.Tip="Turn the recording into an MP3: sounds the same, a fraction of the size, plays on any phone" />
-                    <Button Content="Delete" Command="{Binding DeleteRecordingCommand}" />
-                    <Button Content="Open folder" Command="{Binding OpenRecordingsFolderCommand}" />
-                  </StackPanel>
-                  <TextBlock Classes="header" Text="RECORDINGS" />
+              <!-- Middle: the track, and the saved recordings beside it -->
+              <Grid ColumnDefinitions="*,12,400">
+                <DockPanel Grid.Column="0">
+                  <!-- What's happening, like a sound editor's status bar -->
+                  <TextBlock DockPanel.Dock="Bottom" Classes="hint" Text="{Binding RecordingStatus}" Margin="2,6,0,0"
+                             TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding RecordingStatus}" />
+                  <Border CornerRadius="6" ClipToBounds="True" Background="#11131C" BorderBrush="#262A3A" BorderThickness="1">
+                    <Grid>
+                      <!-- The waveform under a time ruler. Click or drag on it to move the playing line. -->
+                      <c:WaveformView Waveform="{Binding TrackWaveform}" Length="{Binding TrackLength}"
+                                      Position="{Binding TrackPosition}" ShowPosition="{Binding ShowTrackPosition}"
+                                      IsRecording="{Binding IsRecording}" Version="{Binding TrackVersion}"
+                                      SeekCommand="{Binding SeekRecordingCommand}" />
+                      <!-- The file's name, in the corner of the track -->
+                      <Border Background="#B3161925" CornerRadius="3" Padding="6,1" Margin="6,28,0,0"
+                              HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False"
+                              IsVisible="{Binding TrackTitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                        <TextBlock Text="{Binding TrackTitle}" FontSize="11" Foreground="#C9CEE6" />
+                      </Border>
+                      <TextBlock Classes="hint" Text="{Binding TrackMessage}" IsVisible="{Binding HasTrackMessage}"
+                                 IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                 TextAlignment="Center" Margin="24,22,24,0" />
+                    </Grid>
+                  </Border>
                 </DockPanel>
-                <ListBox x:Name="RecordingList" ItemsSource="{Binding Recordings}" SelectedItem="{Binding SelectedRecording}">
-                  <ListBox.ItemTemplate>
-                    <DataTemplate x:DataType="vm:RecordingItemViewModel">
-                      <StackPanel Spacing="2">
-                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Classes="hint" Text="{Binding Details}" TextWrapping="NoWrap" />
-                      </StackPanel>
-                    </DataTemplate>
-                  </ListBox.ItemTemplate>
-                </ListBox>
-              </DockPanel>
-            </Grid>
+
+                <DockPanel Grid.Column="2">
+                  <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4">
+                      <Button Classes="small" Content="Rename" Command="{Binding RenameRecordingCommand}" />
+                      <Button Classes="small" Content="Make smaller" Command="{Binding ShrinkRecordingCommand}"
+                              ToolTip.Tip="Turn a FLAC or WAV recording into an MP3: sounds the same, a fraction of the size, plays on any phone" />
+                      <Button Classes="small" Content="Delete" Command="{Binding DeleteRecordingCommand}" />
+                      <Button Classes="small" Content="Folder" Command="{Binding OpenRecordingsFolderCommand}"
+                              ToolTip.Tip="Open the folder the recordings are saved in" />
+                    </StackPanel>
+                    <TextBlock Classes="header" Text="RECORDINGS" />
+                  </DockPanel>
+                  <ListBox x:Name="RecordingList" ItemsSource="{Binding Recordings}" SelectedItem="{Binding SelectedRecording}">
+                    <ListBox.ItemTemplate>
+                      <DataTemplate x:DataType="vm:RecordingItemViewModel">
+                        <StackPanel Spacing="2">
+                          <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Classes="hint" Text="{Binding Details}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                      </DataTemplate>
+                    </ListBox.ItemTemplate>
+                  </ListBox>
+                </DockPanel>
+              </Grid>
+            </DockPanel>
           </TabItem>
 
           <!-- Themes & Settings -->

@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Runtime.InteropServices;
 using Churchie.Core.Audio;
 
@@ -6,19 +5,14 @@ namespace Churchie.App.Services;
 
 /// <summary>
 /// Makes MP3s with LAME, the free MP3 encoder (also used by Audacity and many others).
-///
-/// LAME is written in C, so it isn't part of the .NET program; it is a separate library file:
-///   Windows: libmp3lame.dll next to Churchie.exe
-///   macOS:   libmp3lame.dylib inside Churchie.app
-///   Linux:   the system's copy (package "libmp3lame0", which comes with VLC)
-/// The Windows and Mac files are built from LAME's source by build/build-lame.sh.
+/// <see cref="LameLibrary"/> explains where the LAME library file is on each system.
 ///
 /// "DllImport" lines below tell .NET which C functions to call in that library.
 /// </summary>
 public sealed class LameMp3Encoder : IMp3Encoder
 {
-    // The name the DllImport lines use. Resolve() below turns it into the real file for each system.
-    private const string Library = "mp3lame";
+    // The name the DllImport lines use (LameLibrary turns it into the real file for each system).
+    private const string Library = LameLibrary.Name;
 
     // Values from LAME's lame.h.
     private const int ModeJointStereo = 1;
@@ -30,17 +24,7 @@ public sealed class LameMp3Encoder : IMp3Encoder
     private IntPtr _lame;              // LAME's own settings and state, which it keeps for us
     private byte[] _mp3 = new byte[16 * 1024]; // where LAME puts the MP3 data; grows if needed
 
-    static LameMp3Encoder()
-    {
-        try
-        {
-            NativeLibrary.SetDllImportResolver(typeof(LameMp3Encoder).Assembly, Resolve);
-        }
-        catch (InvalidOperationException)
-        {
-            // Another part of the program already set one for this assembly; .NET's normal search is used.
-        }
-    }
+    static LameMp3Encoder() => LameLibrary.Register();
 
     /// <summary>
     /// Makes an encoder (this matches Core's <see cref="Mp3EncoderMaker"/>). If the LAME library
@@ -54,9 +38,7 @@ public sealed class LameMp3Encoder : IMp3Encoder
         }
         catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException)
         {
-            throw new InvalidOperationException(OperatingSystem.IsLinux()
-                ? "The MP3 maker isn't installed. Open a Terminal and type: sudo apt install libmp3lame0"
-                : "The MP3 maker (libmp3lame) is missing from this copy of Churchie. Please download and install Churchie again.");
+            throw new InvalidOperationException(LameLibrary.MissingMessage);
         }
     }
 
@@ -131,26 +113,6 @@ public sealed class LameMp3Encoder : IMp3Encoder
     private static void Check(int result)
     {
         if (result < 0) throw new InvalidOperationException($"The MP3 maker didn't accept its settings (LAME error {result}).");
-    }
-
-    /// <summary>Finds the LAME library file: the copy that ships with Churchie first, then the system's.</summary>
-    private static IntPtr Resolve(string name, Assembly assembly, DllImportSearchPath? searchPath)
-    {
-        if (name != Library) return IntPtr.Zero; // not ours: let .NET look as usual
-
-        var here = AppContext.BaseDirectory;
-        string[] candidates;
-        if (OperatingSystem.IsWindows())
-            candidates = new[] { Path.Combine(here, "libmp3lame.dll"), "libmp3lame.dll" };
-        else if (OperatingSystem.IsMacOS())
-            candidates = new[] { Path.Combine(here, "libmp3lame.dylib"), "/opt/homebrew/lib/libmp3lame.dylib", "/usr/local/lib/libmp3lame.dylib" };
-        else
-            candidates = new[] { "libmp3lame.so.0", "libmp3lame.so" };
-
-        foreach (var candidate in candidates)
-            if (NativeLibrary.TryLoad(candidate, out var handle))
-                return handle;
-        return IntPtr.Zero; // .NET then throws DllNotFoundException, which Create() explains
     }
 
     // ---- The C functions in LAME that Churchie uses (see lame.h in LAME's source) ----

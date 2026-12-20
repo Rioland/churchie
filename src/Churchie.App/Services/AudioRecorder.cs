@@ -13,8 +13,9 @@ public sealed record AudioInputDevice(int Index, string Name, int SampleRate, bo
 }
 
 /// <summary>
-/// Records sound from a microphone into a .flac file (lossless: the same sound as a .wav
-/// in about half the space — see <see cref="FlacWriter"/>).
+/// Records sound from a microphone into a file in the format chosen on the Record tab:
+/// MP3 (small; encoded by LAME as the sound comes in), FLAC or WAV (see <see cref="RecordingFormat"/>).
+/// While it records, it also fills a <see cref="Core.Audio.Waveform"/>, which the Record tab draws.
 ///
 /// It uses PortAudio, a small free library that talks to the sound system on
 /// Windows, macOS and Linux, so this one class works on all three.
@@ -36,7 +37,8 @@ public sealed class AudioRecorder : IDisposable
     private readonly object _gate = new();
     private PaStream? _stream;
     private PaStream.Callback? _callback; // kept in a field so it stays alive while PortAudio uses it
-    private FlacWriter? _writer;
+    private IRecordingWriter? _writer;
+    private Waveform? _waveform;
     private float[] _block = new float[4096];
     private float _peak;
     private bool _paused;
@@ -57,6 +59,15 @@ public sealed class AudioRecorder : IDisposable
     public TimeSpan Duration { get { lock (_gate) return _writer?.Duration ?? TimeSpan.Zero; } }
 
     public long FileSize { get { lock (_gate) return _writer?.FileSize ?? 0; } }
+
+    /// <summary>
+    /// The shape of the current (or last) recording, growing as it records. It is kept after
+    /// the recording stops, so the Record tab can go on showing it without reading the file.
+    /// </summary>
+    public Waveform? Waveform { get { lock (_gate) return _waveform; } }
+
+    /// <summary>Samples per second of the open microphone (0 when none is open).</summary>
+    public int SampleRate => _sampleRate;
 
     // ------------------------------------------------------------------
     // Finding microphones
@@ -164,16 +175,18 @@ public sealed class AudioRecorder : IDisposable
         _stream = stream;
     }
 
-    /// <summary>Starts saving the sound to a new file. The microphone must be open.</summary>
-    public void StartRecording(string path)
+    /// <summary>Starts saving the sound to a new file in the chosen format. The microphone must be open.</summary>
+    /// <exception cref="InvalidOperationException">For MP3: the MP3 maker (LAME) is missing.</exception>
+    public void StartRecording(string path, RecordingFormat format)
     {
         if (!IsOpen) throw new InvalidOperationException("Open a microphone first.");
 
-        var writer = new FlacWriter(path, _sampleRate);
+        var writer = RecordingFormats.CreateWriter(format, path, _sampleRate, LameMp3Encoder.Create);
         lock (_gate)
         {
             if (_writer is not null) { writer.Dispose(); throw new InvalidOperationException("Already recording."); }
             _writer = writer;
+            _waveform = new Waveform(_sampleRate);
             _paused = false;
             _flushedAt = TimeSpan.Zero;
             _error = null;
@@ -187,7 +200,7 @@ public sealed class AudioRecorder : IDisposable
     /// <summary>Finishes the file (the microphone stays open). Returns the file's path, or null if nothing was recording.</summary>
     public string? StopRecording()
     {
-        FlacWriter? writer;
+        IRecordingWriter? writer;
         lock (_gate)
         {
             writer = _writer;
@@ -261,6 +274,7 @@ public sealed class AudioRecorder : IDisposable
                 if (_writer is null || _paused) return StreamCallbackResult.Continue;
 
                 _writer.Write(samples);
+                _waveform?.Add(samples);
                 if (_writer.Duration - _flushedAt >= FlushInterval)
                 {
                     _writer.Flush();

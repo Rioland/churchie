@@ -117,9 +117,9 @@ public class AudioTests
     [Fact]
     public void Recording_names_sort_by_date_and_work_on_windows()
     {
-        var name = RecordingFiles.NewFileName(new DateTime(2026, 11, 15, 9, 30, 5));
+        var name = RecordingFiles.NewFileName(new DateTime(2026, 11, 15, 9, 30, 5), RecordingFormat.Mp3);
 
-        Assert.Equal("Recording 2026-11-15 09.30.05.flac", name);
+        Assert.Equal("Recording 2026-11-15 09.30.05.mp3", name);
         Assert.DoesNotContain(':', name);
     }
 
@@ -130,12 +130,14 @@ public class AudioTests
         try
         {
             var now = new DateTime(2026, 11, 15, 9, 30, 5);
-            var first = RecordingFiles.NewFilePath(folder, now);
+            var first = RecordingFiles.NewFilePath(folder, now, RecordingFormat.Flac);
             File.WriteAllText(first, "x");
-            var second = RecordingFiles.NewFilePath(folder, now);
+            var second = RecordingFiles.NewFilePath(folder, now, RecordingFormat.Flac);
 
             Assert.NotEqual(first, second);
             Assert.EndsWith("Recording 2026-11-15 09.30.05 (2).flac", second);
+            // A recording in another format at the same moment has its own ending, so it doesn't clash.
+            Assert.EndsWith("Recording 2026-11-15 09.30.05.wav", RecordingFiles.NewFilePath(folder, now, RecordingFormat.Wav));
         }
         finally { Directory.Delete(folder, true); }
     }

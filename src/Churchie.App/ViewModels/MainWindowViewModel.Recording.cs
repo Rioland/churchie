@@ -1,8 +1,8 @@
 using System.Collections.ObjectModel;
-using System.Diagnostics;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Churchie.App.Playback;
 using Churchie.App.Services;
 using Churchie.Core.Audio;
 
@@ -38,15 +38,35 @@ public sealed class RecordingItemViewModel
     public string Details { get; }
 }
 
-// The Record tab: record a sermon or message from a microphone into a sound file.
-// The actual sound work is in Services/AudioRecorder.cs; this file is the buttons and labels.
+// The Record tab, laid out like a sound editor: the "transport" buttons (Pause, Play, Stop,
+// Skip to start, Skip to end, Record) and a big clock along the top, the microphone level
+// meter beside them, the track with the waveform in the middle, the saved recordings beside
+// it, and the microphone and format choices underneath.
+//
+// The sound work is elsewhere: Services/AudioRecorder.cs records, Playback/RecordingPlayer.cs
+// plays (with VLC), and Core's Waveform works out the shape that Controls/WaveformView draws.
+// This file is the buttons and labels.
 public partial class MainWindowViewModel
 {
     private readonly AudioRecorder _recorder = new();
+    private readonly RecordingPlayer _player = new();
 
-    // Updates the level meter and the clock about 12 times a second while a microphone is open.
+    // Updates the level meter, the clock and the growing waveform about 12 times a second while a microphone is open.
     private DispatcherTimer? _recordingTimer;
     private int _clipHold; // keeps the red "too loud" warning visible for a moment
+
+    // Moves the playing line along while a recording plays.
+    private DispatcherTimer? _playbackTimer;
+
+    // Where Play starts: set by clicking on the track, or by Skip to start / Skip to end.
+    private TimeSpan _cursor;
+
+    // Waveforms already worked out, so going back to a recording shows it at once. Reading a
+    // long recording takes a few seconds; one just recorded never needs reading at all.
+    private readonly Dictionary<string, Waveform> _waveforms = new();
+    private CancellationTokenSource? _waveformLoading;
+
+    private const string IdleTrackMessage = "Press the red Record button to start, or pick a recording on the right to play it.";
 
     public ObservableCollection<AudioInputDevice> Microphones { get; } = new();
     public ObservableCollection<RecordingItemViewModel> Recordings { get; } = new();
@@ -57,12 +77,14 @@ public partial class MainWindowViewModel
 
     /// <summary>True while a recording is being made (also while it is paused).</summary>
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(StartRecordingCommand), nameof(PauseRecordingCommand), nameof(StopRecordingCommand), nameof(CheckLevelCommand))]
-    [NotifyPropertyChangedFor(nameof(CanChooseMicrophone))]
+    [NotifyCanExecuteChangedFor(nameof(StartRecordingCommand), nameof(CheckLevelCommand), nameof(TransportPauseCommand),
+        nameof(TransportStopCommand), nameof(TransportPlayCommand), nameof(SkipToStartCommand), nameof(SkipToEndCommand),
+        nameof(SeekRecordingCommand))]
+    [NotifyPropertyChangedFor(nameof(CanChooseMicrophone), nameof(CanChooseFormat))]
     private bool _isRecording;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(PauseButtonText), nameof(RecordingBadge))]
+    [NotifyPropertyChangedFor(nameof(RecordingBadge), nameof(IsSomethingPaused))]
     private bool _isRecordingPaused;
 
     /// <summary>True while the microphone is open only to watch the level (nothing is saved).</summary>
@@ -76,14 +98,18 @@ public partial class MainWindowViewModel
     /// <summary>True when the sound is so loud it is distorting.</summary>
     [ObservableProperty] private bool _isClipping;
 
+    /// <summary>The recording's length, for the badge in the status bar ("● REC 12:34").</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(RecordingBadge))]
     private string _recordingTime = "0:00";
 
+    /// <summary>The big clock beside the buttons: the recording's length, or where playing is.</summary>
+    [ObservableProperty] private string _recordingClock = TimeRuler.Clock(TimeSpan.Zero);
+
     [ObservableProperty] private string _recordingStatus = "Looking for microphones…";
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(PlayRecordingCommand), nameof(DeleteRecordingCommand), nameof(RenameRecordingCommand), nameof(ShrinkRecordingCommand))]
+    [NotifyCanExecuteChangedFor(nameof(TransportPlayCommand), nameof(DeleteRecordingCommand), nameof(RenameRecordingCommand), nameof(ShrinkRecordingCommand))]
     private RecordingItemViewModel? _selectedRecording;
 
     /// <summary>True while "Make smaller" is converting a recording (renaming and deleting wait until it's done).</summary>
@@ -92,11 +118,138 @@ public partial class MainWindowViewModel
     private bool _isShrinking;
 
     public bool CanChooseMicrophone => !IsRecording && !IsCheckingLevel;
-    public string PauseButtonText => IsRecordingPaused ? "Resume" : "Pause";
+    public bool CanChooseFormat => !IsRecording;
     public string CheckLevelText => IsCheckingLevel ? "Stop checking" : "Check level";
 
     /// <summary>Shown in the status bar on every tab, so the operator always knows a recording is running.</summary>
     public string RecordingBadge => (IsRecordingPaused ? "❚❚ PAUSED " : "● REC ") + RecordingTime;
+
+    // ------------------------------------------------------------------
+    // The format of new recordings: MP3, FLAC or WAV
+    // ------------------------------------------------------------------
+
+    /// <summary>The format list, e.g. "MP3 — smallest, plays on any phone".</summary>
+    public string[] RecordingFormatChoices { get; } =
+        RecordingFormats.All.Select(f => $"{RecordingFormats.Name(f)} — {RecordingFormats.Description(f)}").ToArray();
+
+    /// <summary>The chosen format (its place in <see cref="RecordingFormatChoices"/>).</summary>
+    [ObservableProperty] private int _recordingFormatIndex;
+
+    private RecordingFormat ChosenFormat => RecordingFormats.All[Math.Clamp(RecordingFormatIndex, 0, RecordingFormats.All.Length - 1)];
+
+    partial void OnRecordingFormatIndexChanged(int value)
+    {
+        if (_loading || value < 0) return;
+        _settings.RecordingFormat = ChosenFormat;
+        SaveSettings();
+        RecordingStatus = "New recordings: " + FormatNote();
+    }
+
+    /// <summary>E.g. "MP3 files, about 55 MB an hour".</summary>
+    private string FormatNote()
+    {
+        var rate = SelectedMicrophone is { SampleRate: > 0 } microphone ? microphone.SampleRate : 44100;
+        return $"{RecordingFormats.Name(ChosenFormat)} files, about {RecordingFiles.FormatSize(RecordingFormats.BytesPerHour(ChosenFormat, rate))} an hour";
+    }
+
+    // ------------------------------------------------------------------
+    // The track: the waveform, the time ruler and the playing line
+    // ------------------------------------------------------------------
+
+    /// <summary>The sound drawn on the track: the recording being made, or the one picked in the list.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SkipToStartCommand), nameof(SkipToEndCommand))]
+    private Waveform? _trackWaveform;
+
+    /// <summary>How much time the width of the track shows.</summary>
+    [ObservableProperty] private TimeSpan _trackLength = TimeSpan.FromMinutes(1);
+
+    /// <summary>Where the line on the track is.</summary>
+    [ObservableProperty] private TimeSpan _trackPosition;
+    [ObservableProperty] private bool _showTrackPosition;
+
+    /// <summary>Goes up while recording, so the growing waveform is drawn again.</summary>
+    [ObservableProperty] private int _trackVersion;
+
+    /// <summary>The file name shown on the track.</summary>
+    [ObservableProperty] private string _trackTitle = "";
+
+    /// <summary>A message in the middle of the track (e.g. "Drawing the waveform…"), or "".</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasTrackMessage))]
+    private string _trackMessage = IdleTrackMessage;
+
+    public bool HasTrackMessage => TrackMessage.Length > 0;
+
+    /// <summary>Shows a picked recording on the track, working out its waveform if it isn't known yet.</summary>
+    private async Task ShowRecordingOnTrackAsync(RecordingItemViewModel? recording)
+    {
+        _waveformLoading?.Cancel();
+        _cursor = TimeSpan.Zero;
+        TrackPosition = TimeSpan.Zero;
+        RecordingClock = TimeRuler.Clock(TimeSpan.Zero);
+
+        if (recording is null)
+        {
+            TrackWaveform = null;
+            TrackTitle = "";
+            ShowTrackPosition = false;
+            TrackMessage = IdleTrackMessage;
+            return;
+        }
+
+        TrackTitle = Path.GetFileName(recording.FilePath);
+        ShowTrackPosition = true;
+        if (_waveforms.TryGetValue(recording.FilePath, out var known))
+        {
+            ShowWaveform(known);
+            return;
+        }
+
+        TrackWaveform = null;
+        TrackLength = TimeRuler.VisibleLength(recording.Duration ?? TimeSpan.Zero, growing: false);
+        TrackMessage = "Drawing the waveform…";
+        var cancel = new CancellationTokenSource();
+        _waveformLoading = cancel;
+        try
+        {
+            // In the background: an hour-long MP3 takes a few seconds to read.
+            var waveform = await Task.Run(() => Waveform.FromFile(recording.FilePath, LameMp3Decoder.Open, cancel.Token));
+            if (cancel.IsCancellationRequested) return; // another recording was picked meanwhile
+            RememberWaveform(recording.FilePath, waveform);
+            ShowWaveform(waveform);
+        }
+        catch (OperationCanceledException)
+        {
+            // Another recording was picked; it is being shown instead.
+        }
+        catch (Exception ex)
+        {
+            if (!cancel.IsCancellationRequested)
+                TrackMessage = "Couldn't draw this recording's waveform (it can still be played): " + ex.Message;
+        }
+    }
+
+    private void ShowWaveform(Waveform waveform)
+    {
+        TrackWaveform = waveform;
+        TrackLength = TimeRuler.VisibleLength(waveform.Duration, growing: false);
+        TrackMessage = "";
+        TrackVersion++;
+    }
+
+    private void RememberWaveform(string path, Waveform waveform)
+    {
+        if (_waveforms.Count >= 8) _waveforms.Clear(); // keep memory use small; anything forgotten is simply read again
+        _waveforms[path] = waveform;
+    }
+
+    partial void OnSelectedRecordingChanged(RecordingItemViewModel? value)
+    {
+        if (IsRecording) return; // the track keeps showing the recording being made
+        if (_player.IsActive && _player.FilePath != value?.FilePath) StopPlayback();
+        _ = ShowRecordingOnTrackAsync(value);
+    }
 
     // ------------------------------------------------------------------
     // Microphones
@@ -117,7 +270,7 @@ public partial class MainWindowViewModel
                                  ?? Microphones.FirstOrDefault();
             RecordingStatus = Microphones.Count == 0
                 ? "No microphone found. Plug one in, then press Refresh."
-                : "Ready. Press Check level to test the microphone, or Record to start.";
+                : $"Ready. Press Check level to test the microphone, or Record to start. New recordings: {FormatNote()}.";
         }
         catch (Exception ex)
         {
@@ -144,7 +297,7 @@ public partial class MainWindowViewModel
     }
 
     // ------------------------------------------------------------------
-    // Check level / Record / Pause / Stop
+    // Check level / Record
     // ------------------------------------------------------------------
 
     // True for the moment between pressing a button and the microphone being open.
@@ -167,54 +320,60 @@ public partial class MainWindowViewModel
 
         if (!await OpenMicrophoneAsync()) return;
         IsCheckingLevel = true;
-        RecordingStatus = "Listening (not recording). Speak: the bar should reach about three-quarters and never turn red.";
+        RecordingStatus = "Listening (not recording). Speak: the bar should reach the yellow now and then, and the box at the end should never light up red.";
     }
 
     [RelayCommand(CanExecute = nameof(CanUseMicrophone))]
     private async Task StartRecordingAsync()
     {
+        if (_player.IsActive) StopPlayback(); // one thing at a time: the speakers shouldn't end up in the recording
         if (!await OpenMicrophoneAsync()) return; // does nothing if "Check level" already opened it
 
+        string path;
         try
         {
             Directory.CreateDirectory(_paths.Recordings);
-            _recorder.StartRecording(RecordingFiles.NewFilePath(_paths.Recordings, DateTime.Now));
+            path = RecordingFiles.NewFilePath(_paths.Recordings, DateTime.Now, ChosenFormat);
+            _recorder.StartRecording(path, ChosenFormat);
         }
         catch (Exception ex)
         {
             CloseMicrophone();
-            RecordingStatus = "Couldn't start recording: " + ex.Message;
+            RecordingStatus = "Couldn't start recording: " + ex.Message +
+                              (ChosenFormat == RecordingFormat.Mp3 ? " (You can also choose FLAC or WAV as the format.)" : "");
             return;
         }
 
+        _waveformLoading?.Cancel();
         IsCheckingLevel = false;
         IsRecordingPaused = false;
         IsRecording = true;
         RecordingTime = "0:00";
-        RecordingStatus = "Recording…";
+        RecordingClock = TimeRuler.Clock(TimeSpan.Zero);
+        RecordingStatus = $"Recording {RecordingFormats.Name(ChosenFormat)}…";
         StatusMessage = "Recording started";
-    }
 
-    [RelayCommand(CanExecute = nameof(IsRecording))]
-    private void PauseRecording()
-    {
-        if (IsRecordingPaused) _recorder.Resume(); else _recorder.Pause();
-        IsRecordingPaused = !IsRecordingPaused;
-        RecordingStatus = IsRecordingPaused ? "Paused. Press Resume to carry on in the same file." : "Recording…";
+        // The track now shows the new recording, growing as it records.
+        TrackWaveform = _recorder.Waveform;
+        TrackTitle = Path.GetFileName(path);
+        TrackMessage = "";
+        TrackLength = TimeRuler.VisibleLength(TimeSpan.Zero, growing: true);
+        TrackPosition = TimeSpan.Zero;
+        ShowTrackPosition = true;
     }
-
-    [RelayCommand(CanExecute = nameof(IsRecording))]
-    private void StopRecording() => FinishRecording(problem: null);
 
     /// <summary>Closes the file and the microphone, then shows the new recording in the list.</summary>
     private void FinishRecording(string? problem)
     {
         var length = _recorder.Duration;
         var path = _recorder.FilePath;
+        var waveform = _recorder.Waveform;
         CloseMicrophone();
 
         IsRecording = false;
         IsRecordingPaused = false;
+        // Its shape is already known: no need to read the file again to draw it.
+        if (path is not null && waveform is not null) RememberWaveform(path, waveform);
         RefreshRecordings(select: path);
 
         var saved = path is null ? "" : $"Saved {Path.GetFileName(path)} ({RecordingFiles.FormatDuration(length)}).";
@@ -275,9 +434,15 @@ public partial class MainWindowViewModel
 
         if (!IsRecording) return;
 
-        RecordingTime = RecordingFiles.FormatDuration(_recorder.Duration);
+        var length = _recorder.Duration;
+        RecordingTime = RecordingFiles.FormatDuration(length);
+        RecordingClock = TimeRuler.Clock(length);
+        TrackLength = TimeRuler.VisibleLength(length, growing: true);
+        TrackPosition = length; // the red line follows the newest sound
+        TrackVersion++;
         if (!IsRecordingPaused)
-            RecordingStatus = $"Recording…  {RecordingFiles.FormatSize(_recorder.FileSize)}" + (IsClipping ? "   Too loud: turn the microphone down a little." : "");
+            RecordingStatus = $"Recording {RecordingFormats.Name(ChosenFormat)}…  {RecordingFiles.FormatSize(_recorder.FileSize)}" +
+                              (IsClipping ? "   Too loud: turn the microphone down a little." : "");
 
         // Something went wrong on the sound thread (most likely the disk is full).
         if (_recorder.TakeError() is { } error) FinishRecording(error);
@@ -288,7 +453,146 @@ public partial class MainWindowViewModel
     {
         if (IsRecording) FinishRecording(problem: null);
         else CloseMicrophone();
+        _player.Dispose();
         AudioRecorder.Shutdown();
+    }
+
+    // ------------------------------------------------------------------
+    // The transport buttons: Pause, Play, Stop, Skip to start, Skip to end
+    // (Record is StartRecordingCommand above)
+    // ------------------------------------------------------------------
+
+    /// <summary>True while a picked recording is playing or paused.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(TransportPauseCommand), nameof(TransportStopCommand), nameof(TransportPlayCommand))]
+    [NotifyPropertyChangedFor(nameof(IsPlayingNow))]
+    private bool _isPlaying;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(TransportPlayCommand))]
+    [NotifyPropertyChangedFor(nameof(IsPlayingNow), nameof(IsSomethingPaused))]
+    private bool _isPlaybackPaused;
+
+    /// <summary>Lights up the Play button while sound is coming out.</summary>
+    public bool IsPlayingNow => IsPlaying && !IsPlaybackPaused;
+
+    /// <summary>Lights up the Pause button while the recording or the playing is paused.</summary>
+    public bool IsSomethingPaused => IsRecordingPaused || IsPlaybackPaused;
+
+    private bool CanPlay() => SelectedRecording is not null && !IsRecording && (!IsPlaying || IsPlaybackPaused);
+    private bool CanPauseOrStop() => IsRecording || IsPlaying;
+    private bool CanMoveOnTrack() => !IsRecording && TrackWaveform is not null;
+    private bool CanSeek() => !IsRecording;
+
+    /// <summary>Plays the picked recording from the line on the track (or carries on after Pause).</summary>
+    [RelayCommand(CanExecute = nameof(CanPlay))]
+    private async Task TransportPlayAsync()
+    {
+        if (IsPlaying && IsPlaybackPaused)
+        {
+            _player.TogglePause();
+            IsPlaybackPaused = false;
+            RecordingStatus = "Playing…";
+            return;
+        }
+        if (SelectedRecording is not { } recording) return;
+
+        // At the very end, Play starts again from the beginning.
+        var end = TrackWaveform?.Duration ?? recording.Duration ?? TimeSpan.MaxValue;
+        var from = _cursor >= end - TimeSpan.FromSeconds(0.2) ? TimeSpan.Zero : _cursor;
+
+        _player.Ended -= OnPlaybackEnded; // (only ever listen once)
+        _player.Ended += OnPlaybackEnded;
+        var problem = await _player.PlayAsync(recording.FilePath, from);
+        if (problem is not null)
+        {
+            RecordingStatus = "Couldn't play it: " + problem;
+            return;
+        }
+
+        _cursor = from;
+        IsPlaying = true;
+        IsPlaybackPaused = false;
+        ShowTrackPosition = true;
+        TrackPosition = from;
+        RecordingStatus = $"Playing {recording.Name}…";
+        _playbackTimer ??= new DispatcherTimer(TimeSpan.FromMilliseconds(50), DispatcherPriority.Background, (_, _) => OnPlaybackTick());
+        _playbackTimer.Start();
+    }
+
+    /// <summary>Pauses the recording or the playing; pressing it again carries on.</summary>
+    [RelayCommand(CanExecute = nameof(CanPauseOrStop))]
+    private void TransportPause()
+    {
+        if (IsRecording)
+        {
+            if (IsRecordingPaused) _recorder.Resume(); else _recorder.Pause();
+            IsRecordingPaused = !IsRecordingPaused;
+            RecordingStatus = IsRecordingPaused ? "Paused. Press Pause again to carry on in the same file." : "Recording…";
+        }
+        else if (IsPlaying)
+        {
+            _player.TogglePause();
+            IsPlaybackPaused = !IsPlaybackPaused;
+            RecordingStatus = IsPlaybackPaused ? "Paused. Press Play or Pause to carry on." : "Playing…";
+        }
+    }
+
+    /// <summary>Stops the recording (and saves it), or stops playing.</summary>
+    [RelayCommand(CanExecute = nameof(CanPauseOrStop))]
+    private void TransportStop()
+    {
+        if (IsRecording) FinishRecording(problem: null);
+        else if (IsPlaying)
+        {
+            StopPlayback();
+            RecordingStatus = "Stopped.";
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanMoveOnTrack))]
+    private void SkipToStart() => SeekRecording(TimeSpan.Zero);
+
+    [RelayCommand(CanExecute = nameof(CanMoveOnTrack))]
+    private void SkipToEnd()
+    {
+        if (IsPlaying) StopPlayback();
+        SeekRecording(TrackWaveform?.Duration ?? TimeSpan.Zero);
+    }
+
+    /// <summary>Moves the line on the track (clicked or dragged there): playing jumps there, or starts there next time.</summary>
+    [RelayCommand(CanExecute = nameof(CanSeek))]
+    private void SeekRecording(TimeSpan time)
+    {
+        _cursor = time;
+        TrackPosition = time;
+        ShowTrackPosition = true;
+        RecordingClock = TimeRuler.Clock(time);
+        if (IsPlaying) _player.Seek(time);
+    }
+
+    private void OnPlaybackTick()
+    {
+        if (!IsPlaying) return;
+        TrackPosition = _player.Position;
+        RecordingClock = TimeRuler.Clock(TrackPosition);
+    }
+
+    private void OnPlaybackEnded()
+    {
+        StopPlayback();
+        RecordingStatus = "Finished playing.";
+    }
+
+    /// <summary>Stops playing; the line goes back to where playing started, ready to play again.</summary>
+    private void StopPlayback()
+    {
+        _player.Stop();
+        _playbackTimer?.Stop();
+        IsPlaying = false;
+        IsPlaybackPaused = false;
+        TrackPosition = _cursor;
+        RecordingClock = TimeRuler.Clock(_cursor);
     }
 
     // ------------------------------------------------------------------
@@ -311,33 +615,14 @@ public partial class MainWindowViewModel
             SelectedRecording = Recordings.FirstOrDefault(r => r.FilePath == select);
     }
 
-    private bool HasSelectedRecording() => SelectedRecording is not null;
     private bool CanChangeSelectedRecording() => SelectedRecording is not null && !IsShrinking;
     private bool CanShrinkSelectedRecording() => SelectedRecording is { CanShrink: true } && !IsShrinking;
 
-    /// <summary>Plays the recording in the computer's own music player.</summary>
-    [RelayCommand(CanExecute = nameof(HasSelectedRecording))]
-    private void PlayRecording()
+    /// <summary>Lets go of a recording's file (stops playing it) before it is renamed, replaced or deleted.</summary>
+    private void ReleaseRecording(string path)
     {
-        if (SelectedRecording is not { } recording) return;
-        try
-        {
-            if (OperatingSystem.IsWindows())
-            {
-                // On Windows, "starting" a document opens it in its usual program.
-                Process.Start(new ProcessStartInfo(recording.FilePath) { UseShellExecute = true });
-            }
-            else
-            {
-                var start = new ProcessStartInfo(OperatingSystem.IsMacOS() ? "open" : "xdg-open") { UseShellExecute = false };
-                start.ArgumentList.Add(recording.FilePath);
-                Process.Start(start);
-            }
-        }
-        catch (Exception ex)
-        {
-            RecordingStatus = "Couldn't open the recording: " + ex.Message;
-        }
+        if (_player.FilePath == path) StopPlayback();
+        _waveforms.Remove(path);
     }
 
     /// <summary>Renames the recording's file (it stays in the recordings folder).</summary>
@@ -356,6 +641,7 @@ public partial class MainWindowViewModel
 
         try
         {
+            ReleaseRecording(recording.FilePath);
             var renamed = RecordingFiles.Rename(recording.FilePath, typed);
             RefreshRecordings(select: renamed);
             RecordingStatus = $"Renamed to {Path.GetFileNameWithoutExtension(renamed)}.";
@@ -370,10 +656,16 @@ public partial class MainWindowViewModel
     private async Task DeleteRecordingAsync()
     {
         if (SelectedRecording is not { } recording || Dialogs is null) return;
+        if (IsRecording && recording.FilePath == _recorder.FilePath)
+        {
+            RecordingStatus = "Stop the recording before deleting it.";
+            return;
+        }
         if (!await Dialogs.ConfirmAsync("Delete recording", $"Delete \"{recording.Name}\"? This can't be undone.", "Delete")) return;
 
         try
         {
+            ReleaseRecording(recording.FilePath);
             File.Delete(recording.FilePath);
             RefreshRecordings();
             RecordingStatus = $"Deleted {recording.Name}.";
@@ -410,6 +702,7 @@ public partial class MainWindowViewModel
         if (!await Dialogs.ConfirmAsync("Make smaller", question, "Make smaller")) return;
 
         IsShrinking = true;
+        ReleaseRecording(recording.FilePath);
         // Progress<T> passes each report back to the window's thread, so the label can be updated.
         var progress = new Progress<double>(done => RecordingStatus = $"Making \"{recording.Name}\" smaller… {done:P0}");
         RecordingStatus = $"Making \"{recording.Name}\" smaller…";

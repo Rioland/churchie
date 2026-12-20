@@ -312,24 +312,37 @@
 
       <section id="recording">
         <h2>Recording a message</h2>
-        <p>The <strong>Record</strong> tab records the sermon, or any message, from a microphone into a sound file you can keep or share.</p>
+        <p>The <strong>Record</strong> tab records the sermon, or any message, from a microphone into a sound file you can keep or share. It is laid out like a sound editor: round buttons and a big clock along the top, the sound drawn as a waveform in the middle, and your recordings on the right.</p>
         <figure class="wide">
           <img class="shot" src="assets/img/record.webp" width="1226" height="792" loading="lazy"
-               alt="The Record tab: a microphone chooser, level meter, clock and Record, Pause, Stop and Check level buttons on the left, and a list of three saved recordings on the right.">
-          <figcaption>The Record tab. Finished recordings are listed on the right.</figcaption>
+               alt="The Record tab: Pause, Play, Stop, Skip and Record buttons, a clock and a microphone level meter along the top, a waveform under a time ruler in the middle, a list of saved recordings on the right, and the microphone and format choices underneath.">
+          <figcaption>The Record tab. The waveform grows as you record; finished recordings are listed on the right.</figcaption>
         </figure>
         <ol>
-          <li>Choose the microphone under <strong>Microphone</strong>. If you've just plugged one in, press <strong>Refresh</strong>.</li>
-          <li>Press <strong>Check level</strong> and speak. The green bar should reach about three-quarters. If it turns red the sound is too loud: turn the microphone down a little.</li>
-          <li>Press <strong>Record</strong>. The first time, your computer asks whether Churchie may use the microphone: choose <strong>Allow</strong>.</li>
-          <li><strong>Pause</strong> and <strong>Resume</strong> carry on in the same file. Press <strong>Stop</strong> when you're finished.</li>
+          <li>Under the track, choose the <strong>Microphone</strong> (if you've just plugged one in, press <strong>Refresh</strong>) and the <strong>Format</strong> to save in (see below).</li>
+          <li>Press <strong>Check level</strong> and speak. The <strong>microphone level</strong> bar should reach the yellow now and then. If the little box at its end lights up red, the sound is too loud: turn the microphone down a little.</li>
+          <li>Press the red <strong>Record</strong> button (the round one on the right). The first time, your computer asks whether Churchie may use the microphone: choose <strong>Allow</strong>.</li>
+          <li>The waveform grows across the track and the clock counts up. <strong>Pause</strong> pauses; press it again to carry on in the same file. Press <strong>Stop</strong> (the square) when you're finished: the recording is saved.</li>
         </ol>
-        <p>While recording, a red <strong>REC</strong> with the time shows at the bottom of the window on every tab, so you can keep running the service. Finished recordings appear in the list on the right, where you can <strong>Play</strong>, <strong>Rename</strong> (for example to "Sunday sermon, 22 November") or <strong>Delete</strong> them, or press <strong>Open folder</strong> to copy the files somewhere else.</p>
-        <p class="note">Recordings are saved as .flac files. FLAC is "lossless": the sound is exactly the same as an uncompressed .wav, but it takes about half the space: an hour that would be about 350 MB as .wav is usually 150–200 MB (a noisier room compresses a little less). Windows 10 and 11, Macs, phones and VLC all play .flac. If the power fails while recording, everything up to the last few seconds is still saved.</p>
+        <p>While recording, a red <strong>REC</strong> with the time shows at the bottom of the window on every tab, so you can keep running the service.</p>
+        <h3>Listening to a recording</h3>
+        <p>Click a recording in the list on the right: its waveform appears on the track (a long recording takes a few seconds to draw). Press <strong>Play</strong> to listen inside Churchie. Click anywhere on the waveform, or drag along it, to jump to that moment; <strong>Skip to start</strong> and <strong>Skip to end</strong> jump to the ends. The loudest moments show red on the waveform if they were too loud. You can also <strong>Rename</strong> a recording (for example to "Sunday sermon, 22 November"), <strong>Delete</strong> it, or press <strong>Folder</strong> to copy the files somewhere else.</p>
+        <h3>Choosing a format</h3>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Format</th><th>An hour takes about</th><th>Good for</th></tr></thead>
+            <tbody>
+              <tr><td><strong>MP3</strong> (the usual choice)</td><td>58 MB</td><td>Sharing: plays on any phone or computer and in WhatsApp. It leaves out sounds people can't hear, so listeners won't notice a difference.</td></tr>
+              <tr><td><strong>FLAC</strong></td><td>150–200 MB</td><td>Keeping exactly what the microphone heard, in half the space of WAV. Windows 10 and 11, Macs, phones and VLC play it.</td></tr>
+              <tr><td><strong>WAV</strong></td><td>350 MB</td><td>Editing in another sound program: every one opens it.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note">Churchie remembers your choice. Whatever the format, if the power fails while recording, everything up to the last few seconds is still saved. On Linux, MP3 recordings use the computer's MP3 encoder, which comes with VLC; if Churchie says it is missing, run <code>sudo apt install libmp3lame0</code> or choose FLAC.</p>
         <h3>Making recordings smaller</h3>
-        <p>Select a recording and press <strong>Make smaller</strong> to turn it into an MP3. Churchie asks first, then saves it as an MP3 of about 58 MB an hour (an hour of .flac is usually 150–200 MB, and of .wav about 350 MB). MP3 leaves out parts of the sound that people can't hear, so listeners won't notice a difference, and MP3s play on any phone or computer and can be shared on WhatsApp.</p>
+        <p>A FLAC or WAV recording (for example one made with an older version of Churchie) can be turned into an MP3 later: select it and press <strong>Make smaller</strong>. Churchie asks first, then saves it as an MP3 of about 58 MB an hour (an hour of .flac is usually 150–200 MB, and of .wav about 350 MB). MP3 leaves out parts of the sound that people can't hear, so listeners won't notice a difference, and MP3s play on any phone or computer and can be shared on WhatsApp.</p>
         <p>This works for .flac recordings and for .wav recordings made with versions before 0.5 (the list shows <strong>FLAC</strong>, <strong>WAV</strong> or <strong>MP3</strong> next to each one). Churchie checks that the new MP3 is complete and lasts as long as the recording before it replaces the original, and the recording keeps its date. An hour takes about a minute.</p>
-        <p class="note">The MP3 replaces the original file. If you want to keep a full-quality copy as well (for example to edit the sound later), press <strong>Open folder</strong> and copy the recording somewhere else first. On Linux, Make smaller uses the computer's MP3 encoder, which comes with VLC; if Churchie says it is missing, run <code>sudo apt install libmp3lame0</code>.</p>
+        <p class="note">The MP3 replaces the original file. If you want to keep a full-quality copy as well (for example to edit the sound later), press <strong>Folder</strong> and copy the recording somewhere else first. On Linux, Make smaller uses the computer's MP3 encoder, which comes with VLC; if Churchie says it is missing, run <code>sudo apt install libmp3lame0</code>.</p>
       </section>
 
       <section id="going-live">

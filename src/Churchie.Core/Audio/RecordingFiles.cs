@@ -16,28 +16,26 @@ public sealed record RecordingFile(string Path, string Name, DateTime Modified, 
 public static class RecordingFiles
 {
     /// <summary>
-    /// New recordings are .flac: the same sound as .wav, in about half the space
-    /// (see <see cref="FlacWriter"/>). Recordings made before version 0.5 are .wav.
-    /// "Make smaller" turns either into an .mp3 (see <see cref="RecordingShrinker"/>).
+    /// The kinds of file shown in the recordings list. New recordings are made in the format
+    /// chosen on the Record tab (see <see cref="RecordingFormat"/>); recordings made before
+    /// version 0.5 are .wav, and from 0.5 to 0.7 they were .flac.
     /// </summary>
-    public const string Extension = ".flac";
-
-    /// <summary>The kinds of file shown in the recordings list.</summary>
     public static readonly string[] Extensions = { ".flac", ".mp3", ".wav" };
 
     /// <summary>
-    /// A file name for a recording that starts now, e.g. "Recording 2026-11-15 09.30.05.flac".
+    /// A file name for a recording that starts now, e.g. "Recording 2026-11-15 09.30.05.mp3".
     /// Year first, so the files sort by date; no ":" because Windows doesn't allow it in names.
     /// </summary>
-    public static string NewFileName(DateTime now) =>
-        "Recording " + now.ToString("yyyy-MM-dd HH.mm.ss", CultureInfo.InvariantCulture) + Extension;
+    public static string NewFileName(DateTime now, RecordingFormat format) =>
+        "Recording " + now.ToString("yyyy-MM-dd HH.mm.ss", CultureInfo.InvariantCulture) + RecordingFormats.Extension(format);
 
     /// <summary>A path in <paramref name="folder"/> that doesn't exist yet, so nothing is ever overwritten.</summary>
-    public static string NewFilePath(string folder, DateTime now)
+    public static string NewFilePath(string folder, DateTime now, RecordingFormat format)
     {
-        var path = System.IO.Path.Combine(folder, NewFileName(now));
+        var name = NewFileName(now, format);
+        var path = System.IO.Path.Combine(folder, name);
         for (var n = 2; File.Exists(path); n++)
-            path = System.IO.Path.Combine(folder, System.IO.Path.GetFileNameWithoutExtension(NewFileName(now)) + $" ({n})" + Extension);
+            path = System.IO.Path.Combine(folder, System.IO.Path.GetFileNameWithoutExtension(name) + $" ({n})" + RecordingFormats.Extension(format));
         return path;
     }
 

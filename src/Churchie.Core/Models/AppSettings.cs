@@ -49,5 +49,8 @@ public sealed class AppSettings
     /// <summary>Name of the microphone last used for recording. Null = the computer's default microphone.</summary>
     public string? RecordingDevice { get; set; }
 
+    /// <summary>The kind of file new recordings are saved as (MP3, FLAC or WAV). MP3 unless the user picks another.</summary>
+    public Audio.RecordingFormat RecordingFormat { get; set; } = Audio.RecordingFormats.Default;
+
     public List<string> MediaFiles { get; set; } = new();
 }
