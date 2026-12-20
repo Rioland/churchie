@@ -285,6 +285,7 @@ public partial class MainWindowViewModel : ViewModelBase
     private void AddToSchedule(ScheduleItem item, int? index = null)
     {
         var entry = new ScheduleEntryViewModel(item);
+        RefreshScheduleRow(entry);
         if (index is { } at && at >= 0 && at < ScheduleEntries.Count) ScheduleEntries.Insert(at, entry);
         else ScheduleEntries.Add(entry);
         SelectedScheduleEntry = entry;
@@ -312,6 +313,7 @@ public partial class MainWindowViewModel : ViewModelBase
         _loading = true;
         ScheduleEntries.Clear();
         foreach (var item in schedule.Items) ScheduleEntries.Add(new ScheduleEntryViewModel(item));
+        RefreshScheduleRows();
         ScheduleName = schedule.Name;
         _schedulePath = path;
         _loading = wasLoading;
@@ -329,6 +331,32 @@ public partial class MainWindowViewModel : ViewModelBase
         {
             // A damaged autosave is not worth bothering anyone about.
         }
+    }
+
+    /// <summary>
+    /// Updates the small picture and the line of words on every schedule row, e.g. after a
+    /// song was edited, the Bibles finished loading or a setting changed.
+    /// </summary>
+    private void RefreshScheduleRows()
+    {
+        foreach (var entry in ScheduleEntries) RefreshScheduleRow(entry);
+    }
+
+    /// <summary>Works out what one schedule row shows: the item's first slide and its first line of words.</summary>
+    private void RefreshScheduleRow(ScheduleEntryViewModel entry)
+    {
+        var item = entry.Item;
+
+        // The Bibles load a moment after start-up. Until then a Bible passage shows only its
+        // theme, rather than "No Bible is loaded" for a second.
+        var slides = item.Kind == ScheduleItemKind.Scripture && _bibles.Bibles.Count == 0
+            ? Array.Empty<Slide>()
+            : _slideFactory.Build(item, _settings);
+
+        entry.ShowSummary(
+            ScheduleSummary.FirstSlide(slides),
+            ScheduleSummary.FirstLine(slides),
+            SlideFactory.ThemeFor(item.Kind, _settings).Clone());
     }
 
     /// <summary>Double-clicking a schedule item sends it live.</summary>
@@ -488,9 +516,10 @@ public partial class MainWindowViewModel : ViewModelBase
     // Helpers shared by all tabs
     // ------------------------------------------------------------------
 
-    /// <summary>Re-creates preview and live slides (e.g. after a song edit or a settings change).</summary>
+    /// <summary>Re-creates preview and live slides, and the schedule's small pictures (e.g. after a song edit or a settings change).</summary>
     private void RebuildSlides()
     {
+        RefreshScheduleRows();
         RebuildPreviewSlides();
 
         if (_liveItem is not null)

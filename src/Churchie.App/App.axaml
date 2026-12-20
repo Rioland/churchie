@@ -80,6 +80,13 @@
       <Setter Property="CornerRadius" Value="6" />
     </Style>
 
+    <!-- Schedule rows have a small picture, so they need less padding than Fluent's default
+         to keep as many items in view as before. -->
+    <Style Selector="ListBox.schedule ListBoxItem">
+      <Setter Property="Padding" Value="6,5" />
+      <Setter Property="CornerRadius" Value="6" />
+    </Style>
+
     <!-- Record tab: round "transport" buttons (Pause, Play, Stop, Skip, Record), like a sound editor's. -->
     <Style Selector="Button.transport">
       <Setter Property="Width" Value="40" />
