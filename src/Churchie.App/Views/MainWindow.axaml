@@ -306,7 +306,7 @@
                              TextTrimming="CharacterEllipsis" Text="{Binding SelectedBibleCopyright}"
                              ToolTip.Tip="{Binding SelectedBibleCopyright}" />
                 </DockPanel>
-                <ListBox x:Name="VerseList" ItemsSource="{Binding ScriptureVerses}">
+                <ListBox x:Name="VerseList" ItemsSource="{Binding ScriptureVerses}" DoubleTapped="OnVerseDoubleTapped">
                   <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="b:Verse">
                       <Grid ColumnDefinitions="36,*">
@@ -343,11 +343,12 @@
               </WrapPanel>
               <DockPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
                 <TextBlock DockPanel.Dock="Right" Classes="hint" Margin="12,0,0,0"
-                           Text="Tip: drag pictures and videos here from your computer, or drag them into the schedule." />
+                           Text="Tip: double-click a picture or video to show it live. Drag them here from your computer, or into the schedule." />
                 <TextBlock Classes="hint" Text="{Binding LogoText}" TextTrimming="CharacterEllipsis" />
               </DockPanel>
               <ListBox Classes="slides" x:Name="MediaList"
                        ItemsSource="{Binding MediaItems}"
+                       DoubleTapped="OnMediaDoubleTapped"
                        SelectedItem="{Binding SelectedMedia}"
                        ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                 <ListBox.ItemsPanel>

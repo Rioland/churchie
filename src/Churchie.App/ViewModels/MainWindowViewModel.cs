@@ -634,7 +634,7 @@ public partial class MainWindowViewModel : ViewModelBase
             "L — show logo\n" +
             "M — mute / unmute the video's sound\n" +
             "Ctrl+Enter — send the preview live\n" +
-            "Double-click a schedule item or preview slide — send it live\n\n" +
+            "Double-click a schedule item, preview slide, Bible verse, picture or video — show it live\n\n" +
             "Drag and drop with the mouse:\n" +
             "• Drag schedule items up or down to change the order\n" +
             "• Drag songs, pictures, videos or a Bible passage into the schedule, the Preview or the Live panel\n" +

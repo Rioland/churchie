@@ -26,7 +26,29 @@ public static class SlideBuilder
         return slides;
     }
 
-    public static List<Slide> FromPassage(Passage passage, int versesPerSlide = 1, bool showVerseNumbers = true)
+    /// <summary>
+    /// The slides for a Bible passage: <paramref name="versesPerSlide"/> verses on each, with
+    /// the reference at the bottom (e.g. "John 3:16-17 (KJV)").
+    /// </summary>
+    public static List<Slide> FromPassage(Passage passage, int versesPerSlide = 1, bool showVerseNumbers = true) =>
+        BuildPassage(passage, versesPerSlide, showVerseNumbers, verses: null);
+
+    /// <summary>
+    /// Which slide of a passage a verse is on (counting from 0), so double-clicking a verse can
+    /// show the passage live from there. With two verses a slide, verse 17 of John 3:16-18 is
+    /// on slide 0 ("3:16-17"); a verse in several parts gives the slide of its first part.
+    /// A verse that isn't in the passage gives 0, the start.
+    /// </summary>
+    public static int SlideOfVerse(Passage passage, int versesPerSlide, int verseNumber)
+    {
+        var verses = new List<(int First, int Last)>();
+        BuildPassage(passage, versesPerSlide, showVerseNumbers: true, verses);
+        var index = verses.FindIndex(v => v.First <= verseNumber && verseNumber <= v.Last);
+        return Math.Max(0, index);
+    }
+
+    /// <param name="verses">If given, gets the first and last verse number of each slide, in slide order.</param>
+    private static List<Slide> BuildPassage(Passage passage, int versesPerSlide, bool showVerseNumbers, List<(int First, int Last)>? verses)
     {
         var slides = new List<Slide>();
         var size = Math.Max(1, versesPerSlide);
@@ -41,6 +63,7 @@ public static class SlideBuilder
             var range = first == last ? $"{chapter}:{first}" : $"{chapter}:{first}-{last}";
             var text = string.Join(" ", group.Select(v => showVerseNumbers ? $"{v.Number} {v.Text}" : v.Text));
             slides.Add(new Slide(SlideKind.Scripture, range, text, Footer(range)));
+            verses?.Add((first, last));
             group.Clear();
         }
 
@@ -61,6 +84,7 @@ public static class SlideBuilder
                     var label = i == 0 ? range : $"{range} ({i + 1})";
                     var text = showVerseNumbers && i == 0 ? $"{verse.Number} {paragraphs[i]}" : paragraphs[i];
                     slides.Add(new Slide(SlideKind.Scripture, label, text, Footer(range)));
+                    verses?.Add((verse.Number, verse.Number));
                 }
                 continue;
             }
