@@ -80,6 +80,13 @@
       <Setter Property="CornerRadius" Value="6" />
     </Style>
 
+    <!-- Schedule rows have a small picture, so they need less padding than Fluent's default
+         to keep as many items in view as before. -->
+    <Style Selector="ListBox.schedule ListBoxItem">
+      <Setter Property="Padding" Value="6,5" />
+      <Setter Property="CornerRadius" Value="6" />
+    </Style>
+
     <!-- Recording level meter: green normally, red when the sound is too loud. -->
     <Style Selector="ProgressBar.level">
       <Setter Property="Foreground" Value="#3DD68C" />

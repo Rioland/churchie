@@ -164,6 +164,12 @@ public partial class MainWindowViewModel
             var look = SlideFactory.ThemeFor(_liveItem.Kind, _settings).Clone();
             foreach (var slide in LiveSlides) slide.Appearance = look;
         }
+
+        // The small pictures in the schedule follow the theme too. (A copy, so each picture
+        // sees a new value and redraws.)
+        foreach (var entry in ScheduleEntries)
+            entry.Appearance = SlideFactory.ThemeFor(entry.Item.Kind, _settings).Clone();
+
         UpdateOutput();
     }
 

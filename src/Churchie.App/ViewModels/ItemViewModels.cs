@@ -28,8 +28,11 @@ public partial class SlideItemViewModel : ViewModelBase
     private SlideTheme _appearance = new();
 }
 
-/// <summary>One row in the service schedule.</summary>
-public sealed class ScheduleEntryViewModel : ViewModelBase
+/// <summary>
+/// One row in the service schedule: a small picture of the item, its name, and a line
+/// of its words (for songs, Bible passages and text slides).
+/// </summary>
+public sealed partial class ScheduleEntryViewModel : ViewModelBase
 {
     public ScheduleEntryViewModel(ScheduleItem item)
     {
@@ -39,6 +42,27 @@ public sealed class ScheduleEntryViewModel : ViewModelBase
     public ScheduleItem Item { get; }
 
     public string Title => Item.Title;
+
+    /// <summary>
+    /// Drawn as the row's small picture: the picture itself, a still from the video, or the
+    /// first slide of a song, Bible passage or text on its theme. Filled in by the main window
+    /// (see <see cref="ShowSummary"/>), because it knows the Bibles, songs and settings.
+    /// </summary>
+    [ObservableProperty] private Slide? _firstSlide;
+
+    /// <summary>The theme the small picture is drawn with (the song or scripture theme).</summary>
+    [ObservableProperty] private SlideTheme? _appearance;
+
+    /// <summary>The first line of the words, e.g. "Amazing grace! How sweet the sound". Empty for pictures and videos.</summary>
+    [ObservableProperty] private string _firstLine = "";
+
+    /// <summary>Sets everything the row shows about the item's slides in one go.</summary>
+    public void ShowSummary(Slide? firstSlide, string firstLine, SlideTheme appearance)
+    {
+        FirstSlide = firstSlide;
+        FirstLine = firstLine;
+        Appearance = appearance;
+    }
 
     private bool IsVideo => Item.Kind == ScheduleItemKind.Media && MediaFiles.IsVideo(Item.MediaPath);
 

@@ -69,18 +69,31 @@
             </WrapPanel>
 
             <Grid>
-              <ListBox x:Name="ScheduleList"
+              <ListBox x:Name="ScheduleList" Classes="schedule"
                        ItemsSource="{Binding ScheduleEntries}"
                        SelectedItem="{Binding SelectedScheduleEntry}"
                        DoubleTapped="OnScheduleDoubleTapped"
                        Background="Transparent">
                 <ListBox.ItemTemplate>
                   <DataTemplate x:DataType="vm:ScheduleEntryViewModel">
-                    <DockPanel>
-                      <Border DockPanel.Dock="Left" Classes="badge" Background="{Binding KindBrush}">
-                        <TextBlock Text="{Binding KindLabel}" FontSize="9" FontWeight="Bold" Foreground="White" />
+                    <DockPanel ToolTip.Tip="{Binding Title}">
+                      <!-- A small picture of the item: the picture itself, a still from the video,
+                           or the first slide of a song, Bible passage or text, as the projector shows it. -->
+                      <Border DockPanel.Dock="Left" Width="80" Height="45" CornerRadius="4" ClipToBounds="True"
+                              Background="Black" Margin="0,0,8,0" VerticalAlignment="Center">
+                        <c:SlideView Slide="{Binding FirstSlide}" Appearance="{Binding Appearance}" />
                       </Border>
-                      <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                      <!-- The name, then the kind of item and the first line of its words. -->
+                      <StackPanel VerticalAlignment="Center" Spacing="4">
+                        <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                        <DockPanel>
+                          <Border DockPanel.Dock="Left" Classes="badge" Background="{Binding KindBrush}" Margin="0,0,6,0">
+                            <TextBlock Text="{Binding KindLabel}" FontSize="9" FontWeight="Bold" Foreground="White" />
+                          </Border>
+                          <TextBlock Text="{Binding FirstLine}" FontSize="11" Foreground="#8B93B5"
+                                     TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                        </DockPanel>
+                      </StackPanel>
                     </DockPanel>
                   </DataTemplate>
                 </ListBox.ItemTemplate>
