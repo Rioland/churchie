@@ -8,11 +8,11 @@
 
 Worship presentation software in the spirit of EasyWorship — song lyrics, scripture, pictures and videos on the projector — written in **C#** with **Avalonia**, so the same app runs on **Windows, macOS and Linux**.
 
-## What it does (version 0.4)
+## What it does (version 0.8)
 
 | Area | Features |
 | --- | --- |
-| **Layout** | Schedule (service order) · Preview · Live, with resource tabs underneath — the familiar EasyWorship arrangement |
+| **Layout** | Schedule (service order) · Preview · Live, with resource tabs underneath — the familiar EasyWorship arrangement. Each schedule row shows a small picture of its item (the picture, a still from the video, or the first slide of a song or reading); double-click a schedule item, Bible verse, picture or video to show it live |
 | **Preview** | A large view of the slide you're about to send, and **Next / Prev** buttons (or the arrow keys) that walk through every slide of every item in the schedule — then **Go Live**. Videos can be played here too (silently) to check them first |
 | **Projector** | Full-screen output on the second screen (or a floating window when you only have one), smooth **cross-fade** between slides (cut / quick / normal / slow), **Black**, **Clear** (hide words, keep background) and **Logo** buttons |
 | **Songs** | Library with search by title, words or author; editor that understands `[Verse 1]`, `[Chorus]`, `Bridge:`, `V2`…; import from `.txt` and OpenLyrics `.xml`; three public-domain hymns to start with |
