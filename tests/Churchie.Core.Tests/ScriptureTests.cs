@@ -128,6 +128,44 @@ public class ScriptureTests
         Assert.Equal(book, reference!.BookNumber);
     }
 
+    [Theory]
+    [InlineData(1, 16, 0)]
+    [InlineData(1, 18, 2)]
+    [InlineData(2, 16, 0)] // slides "3:16-17" and "3:18"
+    [InlineData(2, 17, 0)]
+    [InlineData(2, 18, 1)]
+    [InlineData(3, 18, 0)]
+    [InlineData(1, 99, 0)] // not in the passage: start at the beginning
+    public void Double_clicking_a_verse_finds_its_slide(int versesPerSlide, int verse, int expectedSlide)
+    {
+        var passage = Library.Value.Lookup("KJV", "John 3:16-18", out _)!;
+
+        var index = SlideBuilder.SlideOfVerse(passage, versesPerSlide, verse);
+
+        Assert.Equal(expectedSlide, index);
+        if (verse is >= 16 and <= 18)
+            Assert.Contains($"{verse} ", SlideBuilder.FromPassage(passage, versesPerSlide)[index].Text);
+    }
+
+    [Fact]
+    public void A_verse_in_parts_is_found_at_its_first_part()
+    {
+        var book = new BibleBook
+        {
+            Number = 17, Name = "Esther",
+            Chapters = new[] { new[] { "First.", "Second.\n\n(1) Part one.\n\n(2) Part two.", "Third.", "Fourth." } },
+        };
+        var bible = new BibleTranslation { Abbreviation = "TST", Name = "Test", Books = new[] { book } };
+        var passage = new Passage(bible, book, new ScriptureReference(17, 1, 1, 4),
+            book.Chapters[0].Select((t, i) => new Verse(i + 1, t)).ToList());
+
+        // Slides with two verses each: "1:1", then verse 2 in three parts, then "1:3-4".
+        Assert.Equal(0, SlideBuilder.SlideOfVerse(passage, 2, 1));
+        Assert.Equal(1, SlideBuilder.SlideOfVerse(passage, 2, 2));
+        Assert.Equal(4, SlideBuilder.SlideOfVerse(passage, 2, 3));
+        Assert.Equal(4, SlideBuilder.SlideOfVerse(passage, 2, 4));
+    }
+
     [Fact]
     public void A_verse_in_several_paragraphs_gets_a_slide_for_each()
     {

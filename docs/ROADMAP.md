@@ -29,6 +29,7 @@ Churchie is built in stages so each one is usable and reviewable on its own.
 - ✅ "Make smaller" turns .flac and .wav recordings into MP3 (128 kbps, about 58 MB an hour) with the LAME encoder — v0.6
 - ✅ Record tab laid out like a sound editor: transport buttons, big clock, decibel level meter, live waveform under a time ruler, playing inside Churchie with click-to-jump; record straight to MP3 (default), FLAC or WAV — v0.8
 - ✅ Schedule rows show a small picture of each item: the picture itself, a still from the video, or the first slide of a song, Bible passage or text, with its first line of words — v0.8
+- ✅ Double-click a Bible verse (from that verse) or a picture or video to show it live — v0.8
 - More transition styles (slide, zoom), per-item transition choice
 - Per-song theme override
 

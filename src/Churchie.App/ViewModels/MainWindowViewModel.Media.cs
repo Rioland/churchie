@@ -136,7 +136,14 @@ public partial class MainWindowViewModel
     [RelayCommand]
     private void ShowMediaLive()
     {
-        if (SelectedMedia is not null) SendLive(MediaItem(SelectedMedia.FilePath), 0);
+        if (SelectedMedia is not null) GoLiveWithMedia(SelectedMedia);
+    }
+
+    /// <summary>Shows a picture or video live straight away ("Show live", or a double-click on it).</summary>
+    public void GoLiveWithMedia(MediaItemViewModel media)
+    {
+        SendLive(MediaItem(media.FilePath), 0);
+        StatusMessage = $"Live: {media.Name}";
     }
 
     [RelayCommand]

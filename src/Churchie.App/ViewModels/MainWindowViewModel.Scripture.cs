@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Churchie.Core.Bible;
 using Churchie.Core.Models;
+using Churchie.Core.Services;
 
 namespace Churchie.App.ViewModels;
 
@@ -68,7 +69,7 @@ public partial class MainWindowViewModel
         }
 
         _passage = passage;
-        ScriptureStatus = $"{passage.Title} ({passage.Bible.Abbreviation}) — {passage.Verses.Count} verse{(passage.Verses.Count == 1 ? "" : "s")}";
+        ScriptureStatus = $"{passage.Title} ({passage.Bible.Abbreviation}) — {passage.Verses.Count} verse{(passage.Verses.Count == 1 ? "" : "s")}. Double-click a verse to show it live.";
         foreach (var verse in passage.Verses) ScriptureVerses.Add(verse);
         ShowInPreview(ScheduleItem.ForScripture(passage.Bible.Abbreviation, passage.Title));
     }
@@ -87,6 +88,18 @@ public partial class MainWindowViewModel
         FindScripture();
         if (_passage is not null)
             SendLive(ScheduleItem.ForScripture(_passage.Bible.Abbreviation, _passage.Title), 0);
+    }
+
+    /// <summary>
+    /// Double-clicking a verse in the list shows the passage live, starting at the slide with
+    /// that verse on it (Next then carries on through the rest of the passage).
+    /// </summary>
+    public void GoLiveFromVerse(Verse verse)
+    {
+        if (_passage is null) return;
+        var item = ScheduleItem.ForScripture(_passage.Bible.Abbreviation, _passage.Title);
+        SendLive(item, SlideBuilder.SlideOfVerse(_passage, _settings.VersesPerSlide, verse.Number));
+        StatusMessage = $"Live: {_passage.Book.Name} {_passage.Reference.Chapter}:{verse.Number} ({_passage.Bible.Abbreviation})";
     }
 
     [RelayCommand]

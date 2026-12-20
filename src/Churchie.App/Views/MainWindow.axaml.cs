@@ -5,6 +5,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using Churchie.App.ViewModels;
+using Churchie.Core.Bible;
 using Churchie.Core.Models;
 
 namespace Churchie.App.Views;
@@ -242,5 +243,19 @@ public partial class MainWindow : Window
     {
         if ((e.Source as StyledElement)?.DataContext is Song song)
             _viewModel?.AddSongToScheduleFromList(song);
+    }
+
+    /// <summary>A verse in the Scripture tab: show the passage live from that verse.</summary>
+    private void OnVerseDoubleTapped(object? sender, TappedEventArgs e)
+    {
+        if ((e.Source as StyledElement)?.DataContext is Verse verse)
+            _viewModel?.GoLiveFromVerse(verse);
+    }
+
+    /// <summary>A picture or video in the Media tab: show it live.</summary>
+    private void OnMediaDoubleTapped(object? sender, TappedEventArgs e)
+    {
+        if ((e.Source as StyledElement)?.DataContext is MediaItemViewModel media)
+            _viewModel?.GoLiveWithMedia(media);
     }
 }
