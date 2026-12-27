@@ -1,6 +1,6 @@
 # Churchie downloads
 
-This branch holds only the installers. The download buttons on https://churchie.netlify.app
+This branch holds only the installers. The download buttons on https://churchie.online
 link to `/get/<file name>`, and the redirect rule in `netlify.toml` (on `main`) sends that here.
 
 Current files:
