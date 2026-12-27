@@ -19,7 +19,7 @@ Unicode true
 
 !define APPNAME   "Churchie"
 !define PUBLISHER "Riotech IT Global"
-!define WEBSITE   "https://churchie.netlify.app"
+!define WEBSITE   "https://churchie.online"
 !define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Churchie"
 !define UNINSTEXE "Uninstall Churchie.exe"
 
@@ -60,7 +60,7 @@ VIAddVersionKey "LegalCopyright"  "${PUBLISHER}"
 ; Two ticked boxes on the last page: open Churchie, and put a shortcut on the desktop.
 ; (NSIS only offers one "run" and one "readme" box, so the readme box makes the shortcut.)
 !define MUI_FINISHPAGE_TITLE "Churchie is installed"
-!define MUI_FINISHPAGE_TEXT "You'll find Churchie in the Start menu.$\r$\n$\r$\nNew to Churchie? See the guide at churchie.netlify.app"
+!define MUI_FINISHPAGE_TEXT "You'll find Churchie in the Start menu.$\r$\n$\r$\nNew to Churchie? See the guide at churchie.online"
 !define MUI_FINISHPAGE_RUN "$INSTDIR\Churchie.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "Open Churchie now"
 !define MUI_FINISHPAGE_SHOWREADME ""

@@ -3,6 +3,16 @@
   publish = "website"
   command = ""
 
+# The website's address is churchie.online. The old address, churchie.netlify.app, still
+# works: it sends visitors (and old links, such as the one in installers made before the
+# move) to the same page on churchie.online. 301 tells search engines the move is for good.
+# This rule comes first, so it is checked before the others.
+[[redirects]]
+  from = "https://churchie.netlify.app/*"
+  to = "https://churchie.online/:splat"
+  status = 301
+  force = true
+
 # Every download button links to /get/<file name>, and this rule sends the browser on to
 # wherever the files are kept. So moving the files later means changing only this line.
 # Right now they're on the "downloads" branch of the GitHub project (see README → Website).

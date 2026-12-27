@@ -4,7 +4,7 @@
 
 # Churchie
 
-**Website: [churchie.netlify.app](https://churchie.netlify.app)** · [Download](https://churchie.netlify.app/download.html) · [How to use](https://churchie.netlify.app/docs.html)
+**Website: [churchie.online](https://churchie.online)** · [Download](https://churchie.online/download.html) · [How to use](https://churchie.online/docs.html)
 
 Worship presentation software in the spirit of EasyWorship — song lyrics, scripture, pictures and videos on the projector — written in **C#** with **Avalonia**, so the same app runs on **Windows, macOS and Linux**.
 
@@ -47,7 +47,7 @@ Worship presentation software in the spirit of EasyWorship — song lyrics, scri
 
 ## Download
 
-Get Churchie from **[churchie.netlify.app/download.html](https://churchie.netlify.app/download.html)**:
+Get Churchie from **[churchie.online/download.html](https://churchie.online/download.html)**:
 
 | Computer | Download | |
 | --- | --- | --- |
