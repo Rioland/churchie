@@ -175,8 +175,9 @@ public sealed class SlideView : UserControl
             _slideMedia.Stretch = ToStretch(slide.ImageFit);
             // Only the live screens make sound: the preview is for the operator's eyes only.
             var silent = slide.Muted || Channel != VideoLibrary.LiveChannel;
+            // A video that goes live from a point chosen in the Preview starts there (StartAt).
             _slideMedia.Show(media, Play, muted: silent, loop: slide.Loop,
-                channel: Channel, role: VideoRole.Slide, startPaused: StartPaused);
+                channel: Channel, role: VideoRole.Slide, startPaused: StartPaused, startAt: slide.StartAt);
             _slideMedia.IsVisible = true;
             _videoBadge.IsVisible = slide.Kind == SlideKind.Video && !Play;
             _textFit.IsVisible = false;

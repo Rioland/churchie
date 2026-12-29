@@ -31,8 +31,16 @@ public sealed class VideoPlayer : IDisposable
     private const double MaxWidth = 1920;
     private const double MaxHeight = 1080;
 
-    private readonly Media _media;
+    private readonly LibVLC _vlc;
+    private readonly string _path;
+    private readonly bool _muted;
+    private readonly bool _loop;
+    private Media _media;                // the file and how to play it; replaced by PlayFromBeginning
     private readonly MediaPlayer _player;
+
+    // Where the video was opened (0 = the beginning). A video that goes live from a point
+    // chosen in the Preview starts later; it goes back to 0 when it plays from the beginning.
+    private volatile float _startSeconds;
 
     // _gate protects the fields below, because VLC's threads and the window's thread both use them.
     private readonly object _gate = new();
@@ -73,14 +81,15 @@ public sealed class VideoPlayer : IDisposable
     /// <param name="pauseAtStart">Show the first picture and then wait, instead of playing straight away.</param>
     public VideoPlayer(LibVLC vlc, string path, bool muted, bool loop, double startSeconds = 0, bool pauseAtStart = false)
     {
+        _vlc = vlc;
+        _path = path;
+        _muted = muted;
+        _loop = loop;
+        _startSeconds = (float)Math.Max(0, startSeconds);
         _name = Path.GetFileName(path);
         _pauseAtStart = pauseAtStart;
         _hasSound = !muted;
-        _media = new Media(vlc, path, FromType.FromPath);
-        if (muted) _media.AddOption(":no-audio");
-        if (loop) _media.AddOption(":input-repeat=65535"); // VLC's way of saying "repeat (almost) for ever"
-        if (startSeconds > 0) _media.AddOption(":start-time=" + startSeconds.ToString(CultureInfo.InvariantCulture));
-        _media.AddOption(":no-sub-autodetect-file"); // don't show subtitle files that happen to sit beside the video
+        _media = MakeMedia(_startSeconds);
 
         _player = new MediaPlayer(_media);
         _player.SetVideoFormatCallbacks(OnFormat, OnCleanup);
@@ -91,6 +100,10 @@ public sealed class VideoPlayer : IDisposable
         {
             VideoLog.Write($"{_name}: reached the end after {_frameCount} pictures");
             _firstFrame.TrySetResult(false);
+
+            // A repeating video that started part-way goes round again from its very beginning
+            // (see MakeMedia). VLC must not be called from its own event, so this runs separately.
+            if (_loop && _startSeconds > 0) Task.Run(PlayFromBeginning);
         };
         _player.EncounteredError += (_, _) =>
         {
@@ -107,6 +120,28 @@ public sealed class VideoPlayer : IDisposable
             _player.Playing += (_, _) => Dispatcher.UIThread.Post(ApplyVolume);
         }
     }
+
+    /// <summary>
+    /// The file, with VLC's options for how to play it.
+    ///
+    /// A repeating video only uses VLC's own repeat when it starts at the beginning: VLC would
+    /// otherwise go back to the start point every time round. A repeating video that starts
+    /// part-way plays to the end once, then <see cref="PlayFromBeginning"/> opens it again
+    /// from the beginning with VLC's repeat on.
+    /// </summary>
+    private Media MakeMedia(double startSeconds)
+    {
+        var media = new Media(_vlc, _path, FromType.FromPath);
+        if (_muted) media.AddOption(":no-audio");
+        if (_loop && startSeconds <= 0) media.AddOption(":input-repeat=65535"); // VLC's way of saying "repeat (almost) for ever"
+        // VLC jumps there before showing anything, so the projector never shows the opening first.
+        if (startSeconds > 0) media.AddOption(":start-time=" + startSeconds.ToString(CultureInfo.InvariantCulture));
+        media.AddOption(":no-sub-autodetect-file"); // don't show subtitle files that happen to sit beside the video
+        return media;
+    }
+
+    /// <summary>The video file this player plays.</summary>
+    public string FilePath => _path;
 
     /// <summary>Gives VLC the current volume (0 while muted). Window's thread only.</summary>
     private void ApplyVolume()
@@ -211,22 +246,38 @@ public sealed class VideoPlayer : IDisposable
 
         // A finished video has to be stopped and started again. Stopping waits for
         // VLC's threads, so it happens in the background.
-        Task.Run(() =>
+        Task.Run(PlayFromBeginning);
+    }
+
+    /// <summary>
+    /// Stops the video and plays it again from the very beginning. A video that was opened
+    /// part-way (from a point chosen in the Preview) is opened again without its start point, and from
+    /// then on repeats with VLC's own repeat if it loops. Background thread only: stopping waits
+    /// for VLC's threads.
+    /// </summary>
+    private void PlayFromBeginning()
+    {
+        lock (_vlcGate)
         {
-            lock (_vlcGate)
+            if (_disposed) return;
+            try
             {
-                if (_disposed) return;
-                try
+                _player.Stop();
+                if (_startSeconds > 0)
                 {
-                    _player.Stop();
-                    _player.Play();
+                    var old = _media;
+                    _startSeconds = 0;
+                    _media = MakeMedia(0);
+                    _player.Media = _media;
+                    old.Dispose(); // the player has let go of it
                 }
-                catch
-                {
-                    // If VLC can't start it again, the last picture simply stays.
-                }
+                _player.Play();
             }
-        });
+            catch
+            {
+                // If VLC can't start it again, the last picture simply stays.
+            }
+        }
     }
 
     /// <summary>Jumps to a point in the video: 0 = the start, 1 = the end.</summary>

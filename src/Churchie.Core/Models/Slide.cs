@@ -24,6 +24,10 @@ public enum SlideKind
 /// <param name="ImageFit">How that picture or video is sized to the screen.</param>
 /// <param name="Loop">For a video: start again from the beginning when it ends. Otherwise it stops on its last frame.</param>
 /// <param name="Muted">For a video: play it without sound (used for a video logo).</param>
+/// <param name="StartAt">
+/// For a video: where it starts playing. Zero is the beginning; Go Live sets it when the
+/// operator has moved the video in the Preview to a later point (see <c>VideoStartPoint</c>).
+/// </param>
 public sealed record Slide(
     SlideKind Kind,
     string Label,
@@ -32,7 +36,8 @@ public sealed record Slide(
     string? MediaPath = null,
     ImageFit ImageFit = ImageFit.Fit,
     bool Loop = false,
-    bool Muted = false)
+    bool Muted = false,
+    TimeSpan StartAt = default)
 {
     /// <summary>A slide with nothing on it — shows only the background.</summary>
     public static Slide Empty { get; } = new(SlideKind.Text, "", "");

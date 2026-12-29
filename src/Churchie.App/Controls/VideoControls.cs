@@ -175,6 +175,12 @@ public sealed class VideoControls : UserControl
         _volumeText.Text = VideoSoundLevel.Describe(VideoSound.Volume, VideoSound.IsMuted);
         // Under the preview, say that this is the sound for when the video goes live.
         _soundLabel.Text = Channel == VideoLibrary.LiveChannel ? "Sound" : "Sound when live";
+
+        // Under the preview, the bar also sets where the video starts when it goes live
+        // (see VideoStartPoint in Core).
+        ToolTip.SetTip(_position, Channel == VideoLibrary.LiveChannel
+            ? "Jump to another point in the video"
+            : "Drag to where the video should start: Go Live plays it from this point");
     }
 
     private void OnLibraryChanged(string channel)

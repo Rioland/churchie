@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO.Compression;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Churchie.App.Playback;
 using Churchie.App.Services;
 using Churchie.Core.Bible;
 using Churchie.Core.Models;
@@ -219,9 +220,38 @@ public partial class MainWindowViewModel : ViewModelBase
         IsCleared = false;
         IsLogo = false;
         FillSlides(LiveSlides, item);
-        SelectedLiveSlide = LiveSlides.Count == 0 ? null : LiveSlides[Math.Clamp(startIndex, 0, LiveSlides.Count - 1)];
+        if (LiveSlides.Count == 0)
+        {
+            SelectedLiveSlide = null;
+        }
+        else
+        {
+            var index = Math.Clamp(startIndex, 0, LiveSlides.Count - 1);
+            StartVideoWherePreviewIs(index);
+            SelectedLiveSlide = LiveSlides[index];
+        }
         _loading = false;
         UpdateOutput();
+    }
+
+    /// <summary>
+    /// If the slide at <paramref name="index"/> is the video the Preview shows part-way through
+    /// (the operator dragged the position bar under the Preview, or played it and paused), it
+    /// goes live from that point instead of from the beginning. The rule is in Core's
+    /// <see cref="VideoStartPoint"/>; this only asks the Preview's player where it is.
+    /// </summary>
+    private void StartVideoWherePreviewIs(int index)
+    {
+        var preview = VideoLibrary.Current(VideoLibrary.PreviewChannel);
+        if (preview is null) return;
+
+        var entry = LiveSlides[index];
+        var slide = VideoStartPoint.Apply(entry.Slide, preview.FilePath, preview.Time, preview.HasEnded);
+        if (slide == entry.Slide) return;
+
+        LiveSlides[index] = new SlideItemViewModel(slide, entry.Number, entry.Appearance);
+        if (slide.StartAt > TimeSpan.Zero)
+            StatusMessage = $"\"{slide.Label}\" goes live from {MediaTime.Format(slide.StartAt)}, where the Preview was";
     }
 
     /// <summary>Called when a preview thumbnail is double-clicked.</summary>

@@ -31,8 +31,12 @@ public static class VideoLibrary
     /// <summary>The big screen on the Preview panel.</summary>
     public const string PreviewChannel = "preview";
 
-    /// <summary>Players are shared only when they play the same file in the same way on the same channel.</summary>
-    private sealed record Key(string Path, bool Muted, bool Loop, string Channel);
+    /// <summary>
+    /// Players are shared only when they play the same file in the same way on the same channel.
+    /// The start point counts too: going live again from another point in the Preview starts a
+    /// new player there, and the old one fades out with the old slide.
+    /// </summary>
+    private sealed record Key(string Path, bool Muted, bool Loop, string Channel, TimeSpan StartAt);
 
     private sealed class Entry
     {
@@ -51,12 +55,14 @@ public static class VideoLibrary
 
     /// <summary>Starts the video, or joins it if another screen on the same channel is already playing it.</summary>
     /// <param name="pauseAtStart">Show the first picture and wait for Play (the Preview panel does this).</param>
-    public static VideoPlayer Acquire(LibVLC vlc, string path, bool muted, bool loop, string channel, VideoRole role, bool pauseAtStart)
+    /// <param name="startAt">Where to start playing: zero for the beginning.</param>
+    public static VideoPlayer Acquire(LibVLC vlc, string path, bool muted, bool loop, string channel, VideoRole role,
+        bool pauseAtStart, TimeSpan startAt = default)
     {
-        var key = new Key(path, muted, loop, channel);
+        var key = new Key(path, muted, loop, channel, startAt);
         if (!Playing.TryGetValue(key, out var entry))
         {
-            entry = new Entry(new VideoPlayer(vlc, path, muted, loop, pauseAtStart: pauseAtStart), role);
+            entry = new Entry(new VideoPlayer(vlc, path, muted, loop, startAt.TotalSeconds, pauseAtStart), role);
             Playing[key] = entry;
             entry.Player.Play();
         }
