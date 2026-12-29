@@ -90,6 +90,33 @@ public class ProjectorScreenTests
     }
 
     [Fact]
+    public void The_ministers_timer_goes_on_a_third_screen()
+    {
+        var screens = new[] { Laptop, Projector, Tv };
+        var projector = ProjectorScreens.Choose(screens, saved: null);
+
+        Assert.Equal(1, projector);
+        Assert.Equal(2, ProjectorScreens.ChooseForMinister(screens, saved: null, projector));
+    }
+
+    [Fact]
+    public void With_only_a_laptop_and_a_projector_the_ministers_timer_gets_a_window()
+    {
+        var screens = new[] { Laptop, Projector };
+
+        Assert.Equal(-1, ProjectorScreens.ChooseForMinister(screens, saved: null, projector: 1));
+    }
+
+    [Fact]
+    public void The_ministers_screen_can_be_picked_but_never_takes_the_projectors()
+    {
+        var screens = new[] { Laptop, Projector, Tv };
+
+        Assert.Equal(0, ProjectorScreens.ChooseForMinister(screens, ProjectorScreens.Remember(Laptop), projector: 1));
+        Assert.Equal(2, ProjectorScreens.ChooseForMinister(screens, ProjectorScreens.Remember(Projector), projector: 1));
+    }
+
+    [Fact]
     public void Labels_show_friendly_names_but_not_windows_internal_ones()
     {
         Assert.Equal("Screen 1: 1366×768 (main)", ProjectorScreens.Label(Laptop, 1));

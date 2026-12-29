@@ -65,6 +65,25 @@ public static class ProjectorScreens
         return IndexWhere(screens, s => !s.IsMain) is var other and >= 0 ? other : 0;
     }
 
+    /// <summary>The first entry in the Minister screen list (Timer tab).</summary>
+    public const string MinisterAutomaticLabel = "Automatic: a third screen, or a window you can move";
+
+    /// <summary>
+    /// Which screen the minister's timer window goes on: the one the user picked, if it's connected
+    /// (and isn't the projector's), otherwise a screen that is neither the main one nor the
+    /// projector's. -1 means there is no such screen: the timer then opens in a window that can be
+    /// moved to wherever the minister can see it.
+    /// </summary>
+    /// <param name="projector">Where the projector window is (or would be), from <see cref="Choose"/>.</param>
+    public static int ChooseForMinister(IReadOnlyList<ScreenInfo> screens, SavedScreen? saved, int projector)
+    {
+        var picked = Find(screens, saved);
+        if (picked >= 0 && picked != projector) return picked;
+        for (var i = 0; i < screens.Count; i++)
+            if (!screens[i].IsMain && i != projector) return i;
+        return -1;
+    }
+
     /// <summary>What to save when the user picks <paramref name="screen"/>.</summary>
     public static SavedScreen Remember(ScreenInfo screen) => new() { Name = screen.Name, X = screen.X, Y = screen.Y };
 

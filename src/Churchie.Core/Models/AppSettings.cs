@@ -14,6 +14,18 @@ public sealed class AppSettings
     /// </summary>
     public SavedScreen? ProjectorScreen { get; set; }
 
+    /// <summary>The screen picked for the minister's timer (Timer tab), or null for automatic.</summary>
+    public SavedScreen? MinisterScreen { get; set; }
+
+    /// <summary>The Timer tab's last choices, so it is ready the same way next time.</summary>
+    public Services.TimerKind TimerKind { get; set; } = Services.TimerKind.CountDown;
+    public TimeSpan TimerLength { get; set; } = TimeSpan.FromMinutes(30);
+    public TimeSpan TimerClockTime { get; set; } = new(9, 0, 0);
+    public string TimerLabel { get; set; } = "";
+
+    /// <summary>Which corner of the projector the small timer sits in.</summary>
+    public TimerCorner TimerCorner { get; set; } = TimerCorner.TopRight;
+
     /// <summary>Split song sections longer than this into several slides. 0 = never split.</summary>
     public int MaxLinesPerSlide { get; set; }
 
@@ -69,4 +81,13 @@ public sealed class SavedScreen
     public string Name { get; set; } = "";
     public int X { get; set; }
     public int Y { get; set; }
+}
+
+/// <summary>The corners of the projector screen, for the small timer.</summary>
+public enum TimerCorner
+{
+    TopLeft,
+    TopRight,
+    BottomLeft,
+    BottomRight,
 }

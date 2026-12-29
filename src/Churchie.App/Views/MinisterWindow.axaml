@@ -1,0 +1,15 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Churchie.App.ViewModels"
+        xmlns:v="using:Churchie.App.Views"
+        x:Class="Churchie.App.Views.MinisterWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="Churchie — Timer"
+        Icon="/Assets/churchie.ico"
+        Background="Black">
+
+  <!-- The minister's screen: only the timer, big, on a screen facing the pulpit that the
+       congregation doesn't see. -->
+  <v:TimerFace />
+
+</Window>

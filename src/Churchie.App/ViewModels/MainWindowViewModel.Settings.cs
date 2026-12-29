@@ -70,6 +70,7 @@ public partial class MainWindowViewModel
         PictureFitIndex = Math.Clamp((int)_settings.PictureFit, 0, PictureFitChoices.Length - 1);
         VideoLoopIndex = _settings.LoopVideos ? 1 : 0;
         RecordingFormatIndex = Math.Max(0, Array.IndexOf(Churchie.Core.Audio.RecordingFormats.All, _settings.RecordingFormat));
+        LoadTimerSettings();
     }
 
     /// <summary>The menu choice nearest to a saved number of seconds.</summary>
@@ -166,6 +167,7 @@ public partial class MainWindowViewModel
 
         // Show the saved screen if it's connected; otherwise the output goes where Automatic says.
         OutputScreenIndex = ProjectorScreens.Find(screens, _settings.ProjectorScreen) + 1;
+        FillMinisterScreens(screens); // the Timer tab's list of screens for the minister
         _loading = wasLoading;
     }
 

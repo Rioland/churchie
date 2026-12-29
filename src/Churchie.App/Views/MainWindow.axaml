@@ -44,6 +44,10 @@
         <!-- Visible on every tab while a recording is running. -->
         <TextBlock DockPanel.Dock="Right" Text="{Binding RecordingBadge}" IsVisible="{Binding IsRecording}"
                    Foreground="#FF6B6F" FontWeight="SemiBold" FontSize="12" Margin="12,0,0,0" />
+        <!-- Visible on every tab while the timer is counting: amber near the end, red when over. -->
+        <TextBlock DockPanel.Dock="Right" Classes="timerBadge" Classes.warning="{Binding IsTimerWarning}"
+                   Classes.over="{Binding IsTimerOver}" Text="{Binding TimerBadge}" IsVisible="{Binding IsTimerActive}"
+                   FontWeight="SemiBold" FontSize="12" Margin="12,0,0,0" />
         <TextBlock Text="{Binding StatusMessage}" Classes="hint" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
       </DockPanel>
     </Border>
@@ -204,7 +208,11 @@
             <!-- Exactly what the congregation sees -->
             <c:AspectRatioBox Grid.Row="1" VerticalAlignment="Bottom">
               <Border Classes="screen">
-                <c:LiveSlideView Frame="{Binding OutputFrame}" TransitionDuration="{Binding TransitionDuration}" />
+                <Grid>
+                  <c:LiveSlideView Frame="{Binding OutputFrame}" TransitionDuration="{Binding TransitionDuration}" />
+                  <!-- The timer, when the Timer tab puts it on the projector -->
+                  <views:TimerOverlay />
+                </Grid>
               </Border>
             </c:AspectRatioBox>
 
@@ -503,6 +511,71 @@
                 </DockPanel>
               </Grid>
             </DockPanel>
+          </TabItem>
+
+          <TabItem Header="Timer">
+            <!-- A countdown (or count up) for whoever is ministering: set it up on the left, see it on the right. -->
+            <Grid ColumnDefinitions="Auto,20,*">
+              <StackPanel Grid.Column="0" Spacing="8" Width="660">
+                <!-- What kind, and how long or until when -->
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <ComboBox Width="210" ItemsSource="{Binding TimerKindChoices}"
+                            SelectedIndex="{Binding TimerKindIndex, Mode=TwoWay}" IsEnabled="{Binding CanEditTimer}" />
+                  <StackPanel Orientation="Horizontal" Spacing="5" IsVisible="{Binding IsLengthTimer}" IsEnabled="{Binding CanEditTimer}">
+                    <TextBox Width="72" Text="{Binding TimerLengthText}"
+                             ToolTip.Tip="Minutes (30), minutes and seconds (1:30), or hours, minutes and seconds (1:15:00)" />
+                    <TextBlock Classes="hint" Text="min" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <!-- Quick lengths, in minutes -->
+                    <Button Classes="small" Content="5" Command="{Binding SetTimerMinutesCommand}" CommandParameter="5" />
+                    <Button Classes="small" Content="10" Command="{Binding SetTimerMinutesCommand}" CommandParameter="10" />
+                    <Button Classes="small" Content="15" Command="{Binding SetTimerMinutesCommand}" CommandParameter="15" />
+                    <Button Classes="small" Content="20" Command="{Binding SetTimerMinutesCommand}" CommandParameter="20" />
+                    <Button Classes="small" Content="30" Command="{Binding SetTimerMinutesCommand}" CommandParameter="30" />
+                    <Button Classes="small" Content="45" Command="{Binding SetTimerMinutesCommand}" CommandParameter="45" />
+                    <Button Classes="small" Content="60" Command="{Binding SetTimerMinutesCommand}" CommandParameter="60" />
+                  </StackPanel>
+                  <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsClockTimer}">
+                    <TextBox Width="110" Text="{Binding TimerClockText}" Watermark="9:00" IsEnabled="{Binding CanEditTimer}" />
+                    <TextBlock Classes="hint" Text="e.g. 9:00, 18:30, 6:30 pm or midnight" VerticalAlignment="Center" />
+                  </StackPanel>
+                </StackPanel>
+
+                <TextBox Text="{Binding TimerLabel}"
+                         Watermark="Words above the time (optional), e.g. Sermon, or Service starts in" />
+
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <Button Classes="accent" Content="{Binding TimerStartText}" Command="{Binding StartTimerCommand}" MinWidth="96" />
+                  <Button Content="{Binding TimerPauseText}" Command="{Binding PauseTimerCommand}" MinWidth="86" />
+                  <Button Content="Reset" Command="{Binding ResetTimerCommand}" />
+                  <Button Content="−1 min" Command="{Binding AdjustTimerCommand}" CommandParameter="-1" Margin="14,0,0,0"
+                          ToolTip.Tip="A minute less, while it counts" />
+                  <Button Content="+1 min" Command="{Binding AdjustTimerCommand}" CommandParameter="1"
+                          ToolTip.Tip="A minute more, while it counts" />
+                </StackPanel>
+
+                <!-- Where it shows (the operator always sees it here and in the status bar) -->
+                <TextBlock Classes="header" Text="SHOW IT" Margin="0,2,0,0" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <CheckBox Content="In a corner of the projector" IsChecked="{Binding ShowTimerInCorner}" />
+                  <ComboBox Width="130" ItemsSource="{Binding TimerCornerChoices}" SelectedIndex="{Binding TimerCornerIndex, Mode=TwoWay}" />
+                  <CheckBox Content="Full screen on the projector" IsChecked="{Binding ShowTimerFullScreen}" Margin="14,0,0,0"
+                            ToolTip.Tip="Covers the slide until you untick it" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <CheckBox Content="On the minister's screen" IsChecked="{Binding ShowTimerForMinister}"
+                            ToolTip.Tip="A separate window for a screen facing the pulpit, which the congregation doesn't see" />
+                  <ComboBox Width="330" ItemsSource="{Binding MinisterScreenNames}" SelectedIndex="{Binding MinisterScreenIndex, Mode=TwoWay}" />
+                </StackPanel>
+              </StackPanel>
+
+              <!-- What the timer shows now: the same as the projector and the minister's screen -->
+              <DockPanel Grid.Column="2">
+                <TextBlock DockPanel.Dock="Bottom" Classes="hint" Text="{Binding TimerStatus}" TextWrapping="Wrap" Margin="2,6,0,0" />
+                <Border Background="Black" CornerRadius="8" Padding="10" BorderBrush="#262A3A" BorderThickness="1">
+                  <views:TimerFace />
+                </Border>
+              </DockPanel>
+            </Grid>
           </TabItem>
 
           <!-- Themes & Settings -->

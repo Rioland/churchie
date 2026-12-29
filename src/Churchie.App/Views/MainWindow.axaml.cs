@@ -22,6 +22,7 @@ namespace Churchie.App.Views;
 public partial class MainWindow : Window
 {
     private OutputWindow? _output;
+    private MinisterWindow? _minister; // the timer for the minister (Timer tab)
     private MainWindowViewModel? _viewModel;
 
     public MainWindow()
@@ -43,6 +44,7 @@ public partial class MainWindow : Window
         Closing += (_, _) =>
         {
             _output?.Close();
+            _minister?.Close();
             _viewModel?.ShutdownRecording(); // finish a running recording so the file isn't cut off
         };
     }
@@ -55,20 +57,30 @@ public partial class MainWindow : Window
         {
             _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
             _viewModel.ProjectorScreenChanged -= OnProjectorScreenChanged;
+            _viewModel.MinisterScreenChanged -= OnMinisterScreenChanged;
         }
         _viewModel = DataContext as MainWindowViewModel;
         if (_viewModel is not null)
         {
             _viewModel.PropertyChanged += OnViewModelPropertyChanged;
             _viewModel.ProjectorScreenChanged += OnProjectorScreenChanged;
+            _viewModel.MinisterScreenChanged += OnMinisterScreenChanged;
         }
     }
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName != nameof(MainWindowViewModel.IsOutputOpen) || _viewModel is null) return;
-        if (_viewModel.IsOutputOpen) OpenOutput();
-        else CloseOutput();
+        if (_viewModel is null) return;
+        if (e.PropertyName == nameof(MainWindowViewModel.IsOutputOpen))
+        {
+            if (_viewModel.IsOutputOpen) OpenOutput();
+            else CloseOutput();
+        }
+        else if (e.PropertyName == nameof(MainWindowViewModel.ShowTimerForMinister))
+        {
+            if (_viewModel.ShowTimerForMinister) OpenMinisterWindow();
+            else CloseMinisterWindow();
+        }
     }
 
     // ---------------------------------------------------------------
@@ -101,26 +113,7 @@ public partial class MainWindow : Window
         if (screens.Count > 1)
         {
             // A real second screen: borderless and full screen on it.
-            //
-            // "Full screen" fills whichever screen the window is on at that moment, so first the
-            // window is put entirely on the projector: small (so no part of it hangs over onto the
-            // laptop's screen, whatever the two screens' sizes and scaling) and at its top-left corner.
-            window.SystemDecorations = SystemDecorations.None;
-            window.Width = 640;
-            window.Height = 360;
-            window.Position = target.Bounds.Position;
-            window.Show();
-            window.Position = target.Bounds.Position; // again: showing it can nudge it back onto the main screen
-
-            // Then full screen, once Windows or macOS has finished moving it (and adjusting it to the
-            // projector's scaling). If it still ended up elsewhere, it is put back first.
-            Dispatcher.UIThread.Post(() =>
-            {
-                if (_output != window) return; // closed again already
-                if (Screens.ScreenFromWindow(window) is { } now && !now.Equals(target))
-                    window.Position = target.Bounds.Position;
-                window.WindowState = WindowState.FullScreen;
-            }, DispatcherPriority.Background);
+            ShowFullScreenOn(window, target, stillWanted: () => _output == window);
         }
         else
         {
@@ -142,6 +135,101 @@ public partial class MainWindow : Window
         };
         _output = window;
         Activate(); // keep keyboard focus on the control window
+    }
+
+    /// <summary>
+    /// Shows <paramref name="window"/> borderless and full screen on <paramref name="target"/>.
+    /// "Full screen" fills whichever screen the window is on at that moment, so first the window is
+    /// put entirely on the target: small (so no part of it hangs over onto another screen, whatever
+    /// the screens' sizes and scaling) and at its top-left corner. Then full screen, once Windows or
+    /// macOS has finished moving it (and adjusting it to that screen's scaling); if it still ended
+    /// up elsewhere, it is put back first.
+    /// </summary>
+    /// <param name="stillWanted">False if the window was closed again before it went full screen.</param>
+    private void ShowFullScreenOn(Window window, Screen target, Func<bool> stillWanted)
+    {
+        window.WindowStartupLocation = WindowStartupLocation.Manual;
+        window.SystemDecorations = SystemDecorations.None;
+        window.Width = 640;
+        window.Height = 360;
+        window.Position = target.Bounds.Position;
+        window.Show();
+        window.Position = target.Bounds.Position; // again: showing it can nudge it back onto the main screen
+
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (!stillWanted()) return;
+            if (Screens.ScreenFromWindow(window) is { } now && !now.Equals(target))
+                window.Position = target.Bounds.Position;
+            window.WindowState = WindowState.FullScreen;
+        }, DispatcherPriority.Background);
+    }
+
+    // ---------------------------------------------------------------
+    // The minister's timer (Timer tab)
+    // ---------------------------------------------------------------
+
+    /// <summary>
+    /// Opens the timer for the minister: full screen on a screen that is neither the main one nor
+    /// the projector's (or the one picked on the Timer tab). Without a spare screen, it opens as a
+    /// small window on top, to drag to a TV or monitor and double-click to fill it.
+    /// </summary>
+    private void OpenMinisterWindow()
+    {
+        if (_minister is not null || _viewModel is null) return;
+        RefreshScreens();
+
+        var screens = Screens.All;
+        if (screens.Count == 0) return;
+        var described = Describe(screens);
+        var projector = _viewModel.ChooseProjectorScreen(described);
+        var index = _viewModel.ChooseMinisterScreen(described, projector);
+
+        var window = new MinisterWindow { DataContext = _viewModel };
+        _minister = window;
+        window.Closed += (_, _) =>
+        {
+            if (_minister != window) return; // one being replaced on another screen
+            _minister = null;
+            if (_viewModel is not null) _viewModel.ShowTimerForMinister = false;
+        };
+
+        if (index >= 0)
+        {
+            ShowFullScreenOn(window, screens[index], stillWanted: () => _minister == window);
+        }
+        else
+        {
+            var main = screens.FirstOrDefault(s => s.IsPrimary) ?? screens[0];
+            window.WindowStartupLocation = WindowStartupLocation.Manual;
+            window.Topmost = true;
+            window.Width = 480;
+            window.Height = 270;
+            // Near the top-right corner of the main screen, out of the way of the schedule and Preview.
+            window.Position = new PixelPoint(
+                main.WorkingArea.Right - (int)((480 + 40) * main.Scaling),
+                main.WorkingArea.Y + (int)(40 * main.Scaling));
+            window.Show();
+        }
+        Activate(); // keep keyboard focus on the control window
+    }
+
+    private void CloseMinisterWindow()
+    {
+        var window = _minister;
+        _minister = null;
+        window?.Close();
+    }
+
+    /// <summary>Another minister screen was picked on the Timer tab: an open timer window moves there.</summary>
+    private void OnMinisterScreenChanged()
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (_minister is null) return;
+            CloseMinisterWindow();
+            OpenMinisterWindow();
+        });
     }
 
     /// <summary>Another projector screen was picked: an open projector window moves there.</summary>

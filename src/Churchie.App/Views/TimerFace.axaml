@@ -1,0 +1,24 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Churchie.App.ViewModels"
+             x:Class="Churchie.App.Views.TimerFace"
+             x:DataType="vm:MainWindowViewModel">
+
+  <!-- The big timer: the words (if any) above a huge time. Used full screen on the projector,
+       on the minister's screen, and as the preview on the Timer tab. It is drawn on a
+       1920×1080 canvas and scaled to fit, like the slides, so it looks the same on every screen.
+       White normally, amber in the last minute, red (counting how far over) after zero. -->
+  <Viewbox Stretch="Uniform">
+    <Grid Width="1920" Height="1080">
+      <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10">
+        <TextBlock Classes="timerLabel" Text="{Binding TimerLabel}" IsVisible="{Binding HasTimerLabel}"
+                   FontSize="110" MaxWidth="1800" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" />
+        <!-- Shrinks a long time ("+1:02:03") to fit the width, but never grows it. -->
+        <Viewbox MaxWidth="1820" Height="440" StretchDirection="DownOnly">
+          <TextBlock Classes="timerDigits" Classes.warning="{Binding IsTimerWarning}" Classes.over="{Binding IsTimerOver}"
+                     Text="{Binding TimerReadout}" FontSize="420" />
+        </Viewbox>
+      </StackPanel>
+    </Grid>
+  </Viewbox>
+</UserControl>

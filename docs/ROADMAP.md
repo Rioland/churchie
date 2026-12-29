@@ -43,6 +43,7 @@ Churchie is built in stages so each one is usable and reviewable on its own.
 
 ## Phase 4 — Beyond one screen
 
+- ✅ Service timer (Timer tab): count down a length, count down to a clock time, or count up; yellow in the last minute, red and counting on after zero; shown in a corner of the projector, full screen on it, on a separate minister's screen, or only to the operator — next release
 - Stage display / confidence monitor for the worship team (current + next slide, clock)
 - Lower-thirds output for livestreams (transparent background)
 - NDI output

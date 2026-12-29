@@ -2,13 +2,18 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Churchie.App.ViewModels"
         xmlns:c="using:Churchie.App.Controls"
+        xmlns:v="using:Churchie.App.Views"
         x:Class="Churchie.App.Views.OutputWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="Churchie — Projector"
         Icon="/Assets/churchie.ico"
         Background="Black">
 
-  <!-- The projector window: one big slide, nothing else (with a fade between slides). -->
-  <c:LiveSlideView Frame="{Binding OutputFrame}" TransitionDuration="{Binding TransitionDuration}" />
+  <!-- The projector window: one big slide (with a fade between slides), and the timer over it
+       when the Timer tab puts it there. -->
+  <Grid>
+    <c:LiveSlideView Frame="{Binding OutputFrame}" TransitionDuration="{Binding TransitionDuration}" />
+    <v:TimerOverlay />
+  </Grid>
 
 </Window>

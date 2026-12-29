@@ -1,0 +1,33 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Churchie.App.ViewModels"
+             xmlns:v="using:Churchie.App.Views"
+             x:Class="Churchie.App.Views.TimerOverlay"
+             x:DataType="vm:MainWindowViewModel"
+             IsHitTestVisible="False">
+
+  <!-- Laid over the Live slide, on the projector and on the Live monitor in the main window, so the
+       operator sees exactly what the congregation sees. Shows nothing unless the Timer tab says so. -->
+  <Grid>
+    <!-- The small timer in a corner, over the slide. On the same 1920×1080 canvas as the slides,
+         so it is the same size on every projector. -->
+    <Viewbox Stretch="Uniform" IsVisible="{Binding ShowTimerCornerNow}">
+      <Grid Width="1920" Height="1080">
+        <Border Classes="timerCorner" Margin="40"
+                HorizontalAlignment="{Binding TimerCornerHorizontal}" VerticalAlignment="{Binding TimerCornerVertical}">
+          <StackPanel HorizontalAlignment="Center">
+            <TextBlock Classes="timerLabel" Text="{Binding TimerLabel}" IsVisible="{Binding HasTimerLabel}"
+                       FontSize="34" MaxWidth="560" TextTrimming="CharacterEllipsis" HorizontalAlignment="Center" />
+            <TextBlock Classes="timerDigits" Classes.warning="{Binding IsTimerWarning}" Classes.over="{Binding IsTimerOver}"
+                       Text="{Binding TimerReadout}" FontSize="104" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Border>
+      </Grid>
+    </Viewbox>
+
+    <!-- The timer on its own, full screen, covering the slide. -->
+    <Border Background="Black" IsVisible="{Binding ShowTimerFullScreen}">
+      <v:TimerFace />
+    </Border>
+  </Grid>
+</UserControl>

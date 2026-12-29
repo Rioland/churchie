@@ -126,6 +126,40 @@
       <Setter Property="Foreground" Value="#B7A6FF" />
     </Style>
 
+    <!-- The service timer (Timer tab): white normally, amber in the last minute, red after zero.
+         Even-width digits, so the time doesn't wobble as it counts. -->
+    <Style Selector="TextBlock.timerDigits">
+      <Setter Property="FontFamily" Value="Consolas, Menlo, Cascadia Mono, DejaVu Sans Mono" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="TextBlock.timerDigits.warning">
+      <Setter Property="Foreground" Value="#F2C94C" />
+    </Style>
+    <Style Selector="TextBlock.timerDigits.over">
+      <Setter Property="Foreground" Value="#FF5A5F" />
+    </Style>
+    <Style Selector="TextBlock.timerLabel">
+      <Setter Property="Foreground" Value="#E6E8F2" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <!-- The small timer in a corner of the projector: a dark rounded box so it reads over any slide. -->
+    <Style Selector="Border.timerCorner">
+      <Setter Property="Background" Value="#C0000000" />
+      <Setter Property="CornerRadius" Value="24" />
+      <Setter Property="Padding" Value="32,10,32,14" />
+    </Style>
+    <!-- The timer in the status bar. -->
+    <Style Selector="TextBlock.timerBadge">
+      <Setter Property="Foreground" Value="#B7A6FF" />
+    </Style>
+    <Style Selector="TextBlock.timerBadge.warning">
+      <Setter Property="Foreground" Value="#F2C94C" />
+    </Style>
+    <Style Selector="TextBlock.timerBadge.over">
+      <Setter Property="Foreground" Value="#FF5A5F" />
+    </Style>
+
     <!-- Smaller buttons, for rows of them in a narrow space. -->
     <Style Selector="Button.small">
       <Setter Property="FontSize" Value="12" />
