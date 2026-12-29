@@ -49,15 +49,22 @@ public partial class MainWindowViewModel
     /// <summary>The main window watches this and opens/closes the projector window.</summary>
     [ObservableProperty] private bool _isOutputOpen;
 
-    /// <summary>Which monitor to use; the saved choice even if that monitor is unplugged now.</summary>
-    public int PreferredScreenIndex => _settings.OutputScreenIndex;
+    // The screens the Projector screen list was last filled with (the list's first entry is "Automatic").
+    private IReadOnlyList<ScreenInfo> _screens = Array.Empty<ScreenInfo>();
+
+    /// <summary>Raised when the user picks another projector screen, so an open projector window can move there.</summary>
+    public event Action? ProjectorScreenChanged;
+
+    /// <summary>Which of <paramref name="screens"/> the projector window should open on (see Core's ProjectorScreens).</summary>
+    public int ChooseProjectorScreen(IReadOnlyList<ScreenInfo> screens) =>
+        ProjectorScreens.Choose(screens, _settings.ProjectorScreen);
 
     private void LoadSettingsIntoUi()
     {
         LinesPerSlideIndex = Math.Max(0, Array.IndexOf(LinesValues, _settings.MaxLinesPerSlide));
         VersesPerSlideIndex = Math.Clamp(_settings.VersesPerSlide - 1, 0, VersesOptions.Length - 1);
         ShowVerseNumbers = _settings.ShowVerseNumbers;
-        OutputScreenIndex = _settings.OutputScreenIndex;
+        OutputScreenIndex = 0; // set properly when the main window reports the screens (SetScreens)
         TransitionIndex = ClosestTransition(_settings.TransitionSeconds);
         SelectedTabIndex = Math.Max(0, _settings.SelectedTab);
         PictureFitIndex = Math.Clamp((int)_settings.PictureFit, 0, PictureFitChoices.Length - 1);
@@ -132,21 +139,33 @@ public partial class MainWindowViewModel
         RebuildSlides();
     }
 
+    /// <summary>The user picked an entry in the Projector screen list: 0 is Automatic, then one per screen.</summary>
     partial void OnOutputScreenIndexChanged(int value)
     {
         if (_loading || value < 0) return;
-        _settings.OutputScreenIndex = value;
+        // Remembered by the screen's name and place, not by its place in the list, which can change.
+        _settings.ProjectorScreen = value >= 1 && value <= _screens.Count
+            ? ProjectorScreens.Remember(_screens[value - 1])
+            : null;
         SaveSettings();
+        ProjectorScreenChanged?.Invoke();
     }
 
-    /// <summary>Called by the main window with the list of monitors.</summary>
-    public void SetScreens(IEnumerable<string> names)
+    /// <summary>Called by the main window with the screens connected now (at start-up, and whenever they change).</summary>
+    public void SetScreens(IReadOnlyList<ScreenInfo> screens)
     {
         var wasLoading = _loading;
         _loading = true;
+        _screens = screens;
         ScreenNames.Clear();
-        foreach (var name in names) ScreenNames.Add(name);
-        OutputScreenIndex = Math.Clamp(_settings.OutputScreenIndex, 0, Math.Max(0, ScreenNames.Count - 1));
+
+        // "Automatic" says where it would go now, so the operator can see it's the right screen.
+        var automatic = ProjectorScreens.Automatic(screens);
+        ScreenNames.Add(ProjectorScreens.AutomaticLabel + (screens.Count > 1 && automatic >= 0 ? $" (now Screen {automatic + 1})" : ""));
+        for (var i = 0; i < screens.Count; i++) ScreenNames.Add(ProjectorScreens.Label(screens[i], i + 1));
+
+        // Show the saved screen if it's connected; otherwise the output goes where Automatic says.
+        OutputScreenIndex = ProjectorScreens.Find(screens, _settings.ProjectorScreen) + 1;
         _loading = wasLoading;
     }
 

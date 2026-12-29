@@ -3,10 +3,13 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Platform;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Churchie.App.ViewModels;
 using Churchie.Core.Bible;
 using Churchie.Core.Models;
+using Churchie.Core.Services;
 
 namespace Churchie.App.Views;
 
@@ -31,7 +34,12 @@ public partial class MainWindow : Window
         // Dragging things around with the mouse (see MainWindow.DragDrop.cs).
         SetUpDragAndDrop();
 
-        Opened += (_, _) => RefreshScreens();
+        Opened += (_, _) =>
+        {
+            RefreshScreens();
+            // A projector plugged in (or out) while Churchie is open shows up in the list straight away.
+            Screens.Changed += (_, _) => RefreshScreens();
+        };
         Closing += (_, _) =>
         {
             _output?.Close();
@@ -43,9 +51,17 @@ public partial class MainWindow : Window
     {
         base.OnDataContextChanged(e);
 
-        if (_viewModel is not null) _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+        if (_viewModel is not null)
+        {
+            _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+            _viewModel.ProjectorScreenChanged -= OnProjectorScreenChanged;
+        }
         _viewModel = DataContext as MainWindowViewModel;
-        if (_viewModel is not null) _viewModel.PropertyChanged += OnViewModelPropertyChanged;
+        if (_viewModel is not null)
+        {
+            _viewModel.PropertyChanged += OnViewModelPropertyChanged;
+            _viewModel.ProjectorScreenChanged += OnProjectorScreenChanged;
+        }
     }
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -62,10 +78,13 @@ public partial class MainWindow : Window
     private void RefreshScreens()
     {
         if (_viewModel is null) return;
-        var names = Screens.All.Select((screen, i) =>
-            $"Screen {i + 1} — {screen.Bounds.Width}×{screen.Bounds.Height}{(screen.IsPrimary ? " (main)" : "")}");
-        _viewModel.SetScreens(names);
+        _viewModel.SetScreens(Describe(Screens.All));
     }
+
+    /// <summary>The screens as Core's ProjectorScreens sees them: name, place, size and whether it's the main one.</summary>
+    private static List<ScreenInfo> Describe(IReadOnlyList<Screen> screens) =>
+        screens.Select(s => new ScreenInfo(s.DisplayName ?? "", s.Bounds.X, s.Bounds.Y, s.Bounds.Width, s.Bounds.Height, s.IsPrimary))
+            .ToList();
 
     private void OpenOutput()
     {
@@ -74,8 +93,7 @@ public partial class MainWindow : Window
 
         var screens = Screens.All;
         if (screens.Count == 0) return;
-        var index = Math.Clamp(_viewModel.PreferredScreenIndex, 0, screens.Count - 1);
-        var target = screens[index];
+        var target = screens[Math.Max(0, _viewModel.ChooseProjectorScreen(Describe(screens)))];
 
         var window = new OutputWindow { DataContext = _viewModel };
         window.WindowStartupLocation = WindowStartupLocation.Manual;
@@ -83,10 +101,26 @@ public partial class MainWindow : Window
         if (screens.Count > 1)
         {
             // A real second screen: borderless and full screen on it.
+            //
+            // "Full screen" fills whichever screen the window is on at that moment, so first the
+            // window is put entirely on the projector: small (so no part of it hangs over onto the
+            // laptop's screen, whatever the two screens' sizes and scaling) and at its top-left corner.
             window.SystemDecorations = SystemDecorations.None;
+            window.Width = 640;
+            window.Height = 360;
             window.Position = target.Bounds.Position;
             window.Show();
-            window.WindowState = WindowState.FullScreen;
+            window.Position = target.Bounds.Position; // again: showing it can nudge it back onto the main screen
+
+            // Then full screen, once Windows or macOS has finished moving it (and adjusting it to the
+            // projector's scaling). If it still ended up elsewhere, it is put back first.
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (_output != window) return; // closed again already
+                if (Screens.ScreenFromWindow(window) is { } now && !now.Equals(target))
+                    window.Position = target.Bounds.Position;
+                window.WindowState = WindowState.FullScreen;
+            }, DispatcherPriority.Background);
         }
         else
         {
@@ -101,11 +135,26 @@ public partial class MainWindow : Window
 
         window.Closed += (_, _) =>
         {
+            // Only when this is still the projector window (not one being replaced on another screen).
+            if (_output != window) return;
             _output = null;
             if (_viewModel is not null) _viewModel.IsOutputOpen = false;
         };
         _output = window;
         Activate(); // keep keyboard focus on the control window
+    }
+
+    /// <summary>Another projector screen was picked: an open projector window moves there.</summary>
+    private void OnProjectorScreenChanged()
+    {
+        // Just after the list has finished changing its selection: reopening the window refreshes
+        // the list of screens, which shouldn't happen while the list is still busy.
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (_output is null) return;
+            CloseOutput();
+            OpenOutput();
+        });
     }
 
     private void CloseOutput()

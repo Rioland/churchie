@@ -516,7 +516,7 @@
                   <TextBlock Classes="header" Text="OUTPUT" />
                   <TextBlock Classes="hint" Text="Projector screen" />
                   <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding ScreenNames}" SelectedIndex="{Binding OutputScreenIndex, Mode=TwoWay}" />
-                  <TextBlock Classes="hint" Text="With only one screen connected, the output opens in a window you can move and resize." />
+                  <TextBlock Classes="hint" TextWrapping="Wrap" Text="Automatic puts it on the screen that isn't the main one: the projector. With only one screen connected, the output opens in a window you can move and resize." />
 
                   <TextBlock Classes="header" Text="TRANSITION" Margin="0,8,0,0" />
                   <TextBlock Classes="hint" Text="When the live slide changes" />

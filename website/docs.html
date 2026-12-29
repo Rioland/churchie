@@ -418,9 +418,9 @@
         <ol>
           <li>Connect the projector or TV to your computer.</li>
           <li>Set it to <strong>extend</strong> your desktop, not mirror it. On Windows press <kbd>Windows</kbd>+<kbd>P</kbd> and choose <strong>Extend</strong>. On a Mac open <strong>System Settings → Displays</strong> and make sure the projector isn't set to mirror.</li>
-          <li>In Churchie, open <strong>Themes &amp; Settings</strong> and choose the projector under <strong>Projector screen</strong>.</li>
           <li>Click <strong>Projector output</strong>. The window opens full screen on the projector, and your laptop keeps showing the Churchie controls.</li>
         </ol>
+        <p>Churchie finds the projector by itself: it uses the screen that isn't your computer's main one. If you have several screens, or want a different one, open <strong>Themes &amp; Settings</strong> and choose it under <strong>Projector screen</strong>. Churchie remembers that screen by its name, so it finds it again next time, whichever port it's plugged into.</p>
         <p>Click <strong>Projector output</strong> again to close it. The mouse pointer is hidden on the projector while it's full screen.</p>
 
         <h3>With one screen (practice)</h3>
@@ -448,7 +448,7 @@
               <tr><td>Picture size</td><td>For pictures that aren't the same shape as the screen, such as a tall phone photo. <strong>Fill the screen</strong> covers everything and crops the edges, <strong>Show whole picture</strong> keeps all of it with space beside it, and <strong>Stretch to screen</strong> pulls it to the screen's shape.</td></tr>
               <tr><td>Darken picture</td><td>Dims the background picture so the words are easier to read.</td></tr>
               <tr><td>Footer size</td><td>Size of the reference line under Bible verses.</td></tr>
-              <tr><td>Projector screen</td><td>Which display the projector window opens on.</td></tr>
+              <tr><td>Projector screen</td><td>Which display the projector window opens on: <strong>Automatic</strong> (the screen that isn't the main one) or a screen you pick.</td></tr>
               <tr><td>Transition</td><td>The fade speed between slides.</td></tr>
               <tr><td>Split long song sections into</td><td>The most lines on one song slide. Longer sections are split across slides.</td></tr>
               <tr><td>Scripture per slide</td><td>How many verses go on each Bible slide (1 to 4).</td></tr>
@@ -527,6 +527,9 @@
 
         <h3>A video doesn't play</h3>
         <p>On Linux, Churchie plays videos with VLC, which you install once: <code>sudo apt install vlc</code> (Debian, Ubuntu, Mint), then restart Churchie. On Windows and Mac everything needed is built in; if a particular video won't play, it may be damaged or in an unusual format. MP4 videos made by phones and cameras work best.</p>
+
+        <h3>The projector picture fills my laptop screen instead of the projector</h3>
+        <p>Open <strong>Themes &amp; Settings</strong> and check <strong>Projector screen</strong>. Choose <strong>Automatic</strong> (it says which screen it will use), or pick the screen that doesn't say "(main)", then open Projector output again. If a projector window is covering your controls, click it and press <kbd>Esc</kbd> to close it. If the list shows only one screen, the screens are mirrored: see the next answer.</p>
 
         <h3>The projector shows my whole desktop, or the same as my laptop</h3>
         <p>The screens are mirrored. Set the projector to <strong>extend</strong> the desktop (see <a href="#projector">The projector screen</a>), then choose it under <strong>Projector screen</strong> in Themes &amp; Settings and open Projector output again.</p>

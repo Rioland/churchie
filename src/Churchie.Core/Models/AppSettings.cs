@@ -6,8 +6,13 @@ public sealed class AppSettings
     public SlideTheme SongTheme { get; set; } = SlideTheme.DefaultSongs();
     public SlideTheme ScriptureTheme { get; set; } = SlideTheme.DefaultScripture();
 
-    /// <summary>Which monitor the projector output opens on (0 = first screen).</summary>
-    public int OutputScreenIndex { get; set; } = 1;
+    /// <summary>
+    /// The screen the user picked for the projector window, or null for automatic (the first
+    /// screen that isn't the main one; see <see cref="Services.ProjectorScreens"/>). Up to
+    /// version 0.8.0 this was a place in the list of screens ("outputScreenIndex"), which old
+    /// settings files still contain and which is now ignored.
+    /// </summary>
+    public SavedScreen? ProjectorScreen { get; set; }
 
     /// <summary>Split song sections longer than this into several slides. 0 = never split.</summary>
     public int MaxLinesPerSlide { get; set; }
@@ -53,4 +58,15 @@ public sealed class AppSettings
     public Audio.RecordingFormat RecordingFormat { get; set; } = Audio.RecordingFormats.Default;
 
     public List<string> MediaFiles { get; set; } = new();
+}
+
+/// <summary>
+/// How a picked projector screen is remembered: by the name the computer gives it and its
+/// place on the desktop, since its place in the list of screens can change.
+/// </summary>
+public sealed class SavedScreen
+{
+    public string Name { get; set; } = "";
+    public int X { get; set; }
+    public int Y { get; set; }
 }
