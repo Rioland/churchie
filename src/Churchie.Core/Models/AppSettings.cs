@@ -69,6 +69,12 @@ public sealed class AppSettings
     /// <summary>The kind of file new recordings are saved as (MP3, FLAC or WAV). MP3 unless the user picks another.</summary>
     public Audio.RecordingFormat RecordingFormat { get; set; } = Audio.RecordingFormats.Default;
 
+    /// <summary>
+    /// The Recording level on the Record tab, in decibels: 0 keeps the microphone as it is,
+    /// below 0 turns it down (for a loud microphone), above 0 turns it up a little.
+    /// </summary>
+    public double RecordingLevelDecibels { get; set; } = Audio.RecordingGain.DefaultDecibels;
+
     public List<string> MediaFiles { get; set; } = new();
 }
 

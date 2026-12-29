@@ -437,6 +437,22 @@
                   <TextBlock Text="{Binding RecordingClock}" />
                 </Border>
 
+                <!-- The Recording level: turns a loud microphone down (or a quiet one up) before it is
+                     saved. The meter beside it shows the result. -->
+                <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" Spacing="1" Margin="16,0,0,0">
+                  <TextBlock Classes="header" Text="RECORDING LEVEL" />
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Slider Width="150" VerticalAlignment="Center"
+                            Minimum="{Binding RecordingLevelMinimum}" Maximum="{Binding RecordingLevelMaximum}"
+                            Value="{Binding RecordingLevelDecibels, Mode=TwoWay}"
+                            TickFrequency="1" IsSnapToTickEnabled="True" SmallChange="1" LargeChange="3"
+                            ToolTip.Tip="Left turns the microphone down, right turns it up. Works while recording too; the meter shows the result." />
+                    <Button Classes="small" MinWidth="62" Content="{Binding RecordingLevelText}"
+                            Command="{Binding ResetRecordingLevelCommand}"
+                            ToolTip.Tip="Back to 0 dB: the microphone as it is" />
+                  </StackPanel>
+                </StackPanel>
+
                 <!-- The microphone level, with a decibel scale; the box at the end lights red when it's too loud -->
                 <StackPanel VerticalAlignment="Center" Spacing="3">
                   <TextBlock Classes="header" Text="MICROPHONE LEVEL" />

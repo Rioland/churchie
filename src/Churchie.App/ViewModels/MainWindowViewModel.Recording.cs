@@ -54,6 +54,7 @@ public partial class MainWindowViewModel
     // Updates the level meter, the clock and the growing waveform about 12 times a second while a microphone is open.
     private DispatcherTimer? _recordingTimer;
     private int _clipHold; // keeps the red "too loud" warning visible for a moment
+    private int _overloadHold; // keeps the "the microphone itself is too loud" tip up for a moment
 
     // Moves the playing line along while a recording plays.
     private DispatcherTimer? _playbackTimer;
@@ -143,6 +144,53 @@ public partial class MainWindowViewModel
         _settings.RecordingFormat = ChosenFormat;
         SaveSettings();
         RecordingStatus = "New recordings: " + FormatNote();
+    }
+
+    // ------------------------------------------------------------------
+    // The Recording level: turn a loud microphone down (or a quiet one up)
+    // ------------------------------------------------------------------
+
+    // The slider's ends (instance properties, because compiled bindings can't use static ones).
+    public double RecordingLevelMinimum => RecordingGain.MinDecibels;
+    public double RecordingLevelMaximum => RecordingGain.MaxDecibels;
+
+    /// <summary>
+    /// The Recording level beside the meter, in decibels: 0 keeps the microphone as it is,
+    /// left (below 0) turns it down. The meter, the waveform and the file all get the changed sound.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(RecordingLevelText))]
+    private double _recordingLevelDecibels = RecordingGain.DefaultDecibels;
+
+    /// <summary>The setting as text: "0 dB", "−6 dB".</summary>
+    public string RecordingLevelText => RecordingGain.Describe(RecordingLevelDecibels);
+
+    partial void OnRecordingLevelDecibelsChanged(double value)
+    {
+        // At once, also in the middle of a recording, like moving a fader on a sound desk.
+        _recorder.LevelDecibels = value;
+        if (_loading) return;
+        _settings.RecordingLevelDecibels = RecordingGain.Clamp(value);
+        SaveSettings();
+    }
+
+    /// <summary>The button beside the slider: back to 0 dB, the microphone as it is.</summary>
+    [RelayCommand]
+    private void ResetRecordingLevel() => RecordingLevelDecibels = RecordingGain.DefaultDecibels;
+
+    /// <summary>A tip for the status line when the sound is too loud, or "" when it's fine.</summary>
+    private string LevelAdvice()
+    {
+        if (IsClipping)
+            return "Too loud: move Recording level to the left until the box at the end of the meter stops lighting red.";
+
+        // Turned down, the meter can look fine while the microphone itself is at its very
+        // loudest: then the sound is already harsh when it reaches Churchie, and only turning
+        // the microphone down at its source helps.
+        if (_overloadHold > 0)
+            return "The microphone itself is overloaded, so it may still sound harsh: turn it down on the mixer or microphone, or in the computer's sound settings.";
+
+        return "";
     }
 
     /// <summary>E.g. "MP3 files, about 55 MB an hour".</summary>
@@ -320,8 +368,11 @@ public partial class MainWindowViewModel
 
         if (!await OpenMicrophoneAsync()) return;
         IsCheckingLevel = true;
-        RecordingStatus = "Listening (not recording). Speak: the bar should reach the yellow now and then, and the box at the end should never light up red.";
+        RecordingStatus = ListeningStatus;
     }
+
+    private const string ListeningStatus =
+        "Listening (not recording). Speak: the bar should reach the yellow now and then, and the box at the end should never light up red.";
 
     [RelayCommand(CanExecute = nameof(CanUseMicrophone))]
     private async Task StartRecordingAsync()
@@ -420,17 +471,29 @@ public partial class MainWindowViewModel
         IsCheckingLevel = false;
         RecordingLevel = 0;
         IsClipping = false;
+        _clipHold = 0;
+        _overloadHold = 0;
     }
 
     private void OnRecordingTick()
     {
         // The meter jumps up at once but falls back slowly, which is easier to read than a flickering bar.
-        var peak = _recorder.TakePeak();
+        // The meter shows the sound after the Recording level: what goes into the file.
+        var (peak, microphonePeak) = _recorder.TakePeaks();
         RecordingLevel = Math.Max(AudioLevel.ToMeter(peak), RecordingLevel - 0.04);
 
         if (AudioLevel.IsClipping(peak)) _clipHold = 12; // about one second
         else if (_clipHold > 0) _clipHold--;
         IsClipping = _clipHold > 0;
+
+        if (microphonePeak >= RecordingGain.FullScale) _overloadHold = 36; // about three seconds
+        else if (_overloadHold > 0) _overloadHold--;
+
+        if (IsCheckingLevel)
+        {
+            var advice = LevelAdvice();
+            RecordingStatus = advice.Length > 0 ? advice : ListeningStatus;
+        }
 
         if (!IsRecording) return;
 
@@ -441,8 +504,7 @@ public partial class MainWindowViewModel
         TrackPosition = length; // the red line follows the newest sound
         TrackVersion++;
         if (!IsRecordingPaused)
-            RecordingStatus = $"Recording {RecordingFormats.Name(ChosenFormat)}…  {RecordingFiles.FormatSize(_recorder.FileSize)}" +
-                              (IsClipping ? "   Too loud: turn the microphone down a little." : "");
+            RecordingStatus = $"Recording {RecordingFormats.Name(ChosenFormat)}…  {RecordingFiles.FormatSize(_recorder.FileSize)}   {LevelAdvice()}".TrimEnd();
 
         // Something went wrong on the sound thread (most likely the disk is full).
         if (_recorder.TakeError() is { } error) FinishRecording(error);

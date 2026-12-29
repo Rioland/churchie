@@ -40,7 +40,8 @@ public sealed class AudioRecorder : IDisposable
     private IRecordingWriter? _writer;
     private Waveform? _waveform;
     private float[] _block = new float[4096];
-    private float _peak;
+    private float _peak;          // loudest sample since TakePeaks, after the Recording level
+    private float _rawPeak;       // the same, as the microphone gave it (before the Recording level)
     private bool _paused;
     private TimeSpan _flushedAt;
     private string? _error;
@@ -68,6 +69,20 @@ public sealed class AudioRecorder : IDisposable
 
     /// <summary>Samples per second of the open microphone (0 when none is open).</summary>
     public int SampleRate => _sampleRate;
+
+    // Set by the window's thread, read by the sound thread: "volatile" makes sure the sound
+    // thread always sees the newest value.
+    private volatile float _multiplier = 1f;
+
+    /// <summary>
+    /// The Recording level in decibels (see <see cref="RecordingGain"/>): 0 keeps the sound as
+    /// the microphone gives it, below 0 turns it down. It can change at any time, also while
+    /// recording, like moving a fader on a sound desk.
+    /// </summary>
+    public double LevelDecibels
+    {
+        set => _multiplier = RecordingGain.ToMultiplier(value);
+    }
 
     // ------------------------------------------------------------------
     // Finding microphones
@@ -152,7 +167,7 @@ public sealed class AudioRecorder : IDisposable
 
         _sampleRate = device.SampleRate > 0 ? device.SampleRate : 44100;
         _callback = OnAudio;
-        lock (_gate) { _peak = 0; _error = null; }
+        lock (_gate) { _peak = 0; _rawPeak = 0; _error = null; }
 
         var stream = new PaStream(
             inParams: input,
@@ -231,14 +246,18 @@ public sealed class AudioRecorder : IDisposable
         _callback = null;
     }
 
-    /// <summary>The loudest moment since the last call (0..1), for the level meter.</summary>
-    public float TakePeak()
+    /// <summary>
+    /// The loudest moment since the last call (0..1), for the level meter: after the Recording
+    /// level (what goes into the file), and as the microphone gave it (before).
+    /// </summary>
+    public (float Recorded, float Microphone) TakePeaks()
     {
         lock (_gate)
         {
-            var peak = _peak;
+            var peaks = (_peak, _rawPeak);
             _peak = 0;
-            return peak;
+            _rawPeak = 0;
+            return peaks;
         }
     }
 
@@ -266,11 +285,17 @@ public sealed class AudioRecorder : IDisposable
             if (_block.Length < count) _block = new float[count];
             Marshal.Copy(input, _block, 0, count);
             var samples = _block.AsSpan(0, count);
+
+            // Measure the microphone as it is, then turn it down (or up) by the Recording level.
+            // Everything after this (meter, waveform, file) gets the changed sound.
+            var rawPeak = AudioLevel.Peak(samples);
+            RecordingGain.Apply(samples, _multiplier);
             var peak = AudioLevel.Peak(samples);
 
             lock (_gate)
             {
                 if (peak > _peak) _peak = peak;
+                if (rawPeak > _rawPeak) _rawPeak = rawPeak;
                 if (_writer is null || _paused) return StreamCallbackResult.Continue;
 
                 _writer.Write(samples);
