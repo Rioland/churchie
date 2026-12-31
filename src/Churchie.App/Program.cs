@@ -1,5 +1,4 @@
 using Avalonia;
-using Avalonia.Threading;
 using Churchie.App.Services;
 
 namespace Churchie.App;
@@ -10,9 +9,9 @@ internal static class Program
     [STAThread]
     public static void Main(string[] args)
     {
-        // An error that would close Churchie is written to crash-log.txt first (see CrashLog):
-        // errors on the window's thread, and errors anywhere else.
-        Dispatcher.UIThread.UnhandledException += (_, e) => CrashLog.Write(e.Exception);
+        // An error that would close Churchie is written to crash-log.txt first (see CrashLog).
+        // Errors on the window's thread are caught in App.OnFrameworkInitializationCompleted:
+        // Avalonia's dispatcher must not be touched before Avalonia has started.
         AppDomain.CurrentDomain.UnhandledException += (_, e) => CrashLog.Write(e.ExceptionObject);
 
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);

@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Avalonia.Threading;
 using Churchie.App.Playback;
 using Churchie.App.Services;
 using Churchie.App.ViewModels;
@@ -16,6 +17,9 @@ public partial class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
+        // An error on the window's thread that would close Churchie goes into crash-log.txt.
+        Dispatcher.UIThread.UnhandledException += (_, e) => CrashLog.Write(e.Exception);
+
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             var paths = new AppPaths();
