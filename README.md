@@ -3,12 +3,11 @@
 This branch holds only the installers. The download buttons on https://churchie.online
 link to `/get/<file name>`, and the redirect rule in `netlify.toml` (on `main`) sends that here.
 
-Current files:
+Current files: version 0.9.0 for Windows, Mac and Linux, built on 2026-12-31 from commit fe65be8 on `main`.
 
-- Windows (`Churchie-Setup-win-x64.exe`, `Churchie-win-x64.zip`) and Linux (`Churchie-linux-x64.tar.gz`):
-  version 0.8.0, built from commit 53df6be on `main`.
-- Mac (`Churchie-osx-*.pkg`, `Churchie-osx-*.zip`): still version 0.7.0, built from commit 0774afc.
-  The Mac files have to be built on a Mac; replace them when 0.8.0 for Mac is ready.
+- Windows: `Churchie-Setup-win-x64.exe` (installer), `Churchie-win-x64.zip` (portable)
+- Mac: `Churchie-osx-arm64.pkg` / `.zip` (Apple Silicon), `Churchie-osx-x64.pkg` / `.zip` (Intel)
+- Linux: `Churchie-linux-x64.tar.gz`
 
 Check a file with `SHA256SUMS.txt`.
 
