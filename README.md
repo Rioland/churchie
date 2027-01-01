@@ -8,7 +8,7 @@
 
 Worship presentation software in the spirit of EasyWorship — song lyrics, scripture, pictures and videos on the projector — written in **C#** with **Avalonia**, so the same app runs on **Windows, macOS and Linux**.
 
-## What it does (version 0.9)
+## What it does (version 0.9.1)
 
 | Area | Features |
 | --- | --- |

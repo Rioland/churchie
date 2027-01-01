@@ -30,9 +30,9 @@ Churchie is built in stages so each one is usable and reviewable on its own.
 - ✅ Record tab laid out like a sound editor: transport buttons, big clock, decibel level meter, live waveform under a time ruler, playing inside Churchie with click-to-jump; record straight to MP3 (default), FLAC or WAV — v0.8
 - ✅ Schedule rows show a small picture of each item: the picture itself, a still from the video, or the first slide of a song, Bible passage or text, with its first line of words — v0.8
 - ✅ Double-click a Bible verse (from that verse) or a picture or video to show it live — v0.8
-- ✅ Back up to a file / Restore from a backup (File menu): songs, schedules, Bibles, settings, recordings (optional) and copies of every picture and video in one .churchie-backup file; restoring points everything at the copies and keeps the old data folder — next release
-- ✅ Recording level on the Record tab (−30 to +12 dB, beside the meter): turns a loud microphone down before it is saved, also while recording; warns when the microphone itself is overloaded — next release
-- ✅ Get a video ready in the Preview: drag its position bar (or play and pause), and Go Live plays it from that point; Restart and repeat still go back to the real beginning — next release
+- ✅ Back up to a file / Restore from a backup (File menu): songs, schedules, Bibles, settings, recordings (optional) and copies of every picture and video in one .churchie-backup file; restoring points everything at the copies and keeps the old data folder — v0.9.1
+- ✅ Recording level on the Record tab (−30 to +12 dB, beside the meter): turns a loud microphone down before it is saved, also while recording; warns when the microphone itself is overloaded — v0.9
+- ✅ Get a video ready in the Preview: drag its position bar (or play and pause), and Go Live plays it from that point; Restart and repeat still go back to the real beginning — v0.9
 - More transition styles (slide, zoom), per-item transition choice
 - Per-song theme override
 
@@ -46,7 +46,7 @@ Churchie is built in stages so each one is usable and reviewable on its own.
 
 ## Phase 4 — Beyond one screen
 
-- ✅ Service timer (Timer tab): count down a length, count down to a clock time, or count up; yellow in the last minute, red and counting on after zero; shown in a corner of the projector, full screen on it, on a separate minister's screen, or only to the operator — next release
+- ✅ Service timer (Timer tab): count down a length, count down to a clock time, or count up; yellow in the last minute, red and counting on after zero; shown in a corner of the projector, full screen on it, on a separate minister's screen, or only to the operator — v0.9
 - Stage display / confidence monitor for the worship team (current + next slide, clock)
 - Lower-thirds output for livestreams (transparent background)
 - NDI output
