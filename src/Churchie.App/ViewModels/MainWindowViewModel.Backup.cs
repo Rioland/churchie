@@ -78,7 +78,7 @@ public partial class MainWindowViewModel
                           (manifest.IncludesRecordings ? $", {manifest.RecordingCount} recordings" : "") +
                           ", your schedules, Bibles and settings.\n\n" +
                           "To move to another computer, copy this file there (with a USB stick or a cloud drive), " +
-                          "install Churchie and choose File → Restore from a backup….";
+                          "install Churchie, and choose Restore from a backup in the File menu.";
             if (plan.MissingMedia.Count > 0)
                 message += $"\n\n{plan.MissingMedia.Count} picture(s) or video(s) Churchie uses couldn't be found on this " +
                            "computer, so they aren't in the backup: " +

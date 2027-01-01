@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform;
@@ -60,7 +61,7 @@ public partial class MainWindow : Window
             _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
             _viewModel.ProjectorScreenChanged -= OnProjectorScreenChanged;
             _viewModel.MinisterScreenChanged -= OnMinisterScreenChanged;
-            _viewModel.CloseRequested -= Close;
+            _viewModel.CloseRequested -= OnCloseRequested;
         }
         _viewModel = DataContext as MainWindowViewModel;
         if (_viewModel is not null)
@@ -68,8 +69,8 @@ public partial class MainWindow : Window
             _viewModel.PropertyChanged += OnViewModelPropertyChanged;
             _viewModel.ProjectorScreenChanged += OnProjectorScreenChanged;
             _viewModel.MinisterScreenChanged += OnMinisterScreenChanged;
-            // A restore has been unpacked: close, so the restored data is used next time.
-            _viewModel.CloseRequested += Close;
+            // A restore has been unpacked: quit, so the restored data is used next time.
+            _viewModel.CloseRequested += OnCloseRequested;
         }
     }
 
@@ -224,6 +225,23 @@ public partial class MainWindow : Window
         var window = _minister;
         _minister = null;
         window?.Close();
+    }
+
+    /// <summary>
+    /// After a restore, Churchie must really stop, so that opening it again swaps the restored
+    /// folder in. Closing just this window straight after the message box left Churchie running
+    /// without a window on a Mac, so the whole app is shut down instead, once the message box has
+    /// fully gone.
+    /// </summary>
+    private void OnCloseRequested()
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+                desktop.Shutdown();
+            else
+                Close();
+        }, DispatcherPriority.Background);
     }
 
     /// <summary>Another minister screen was picked on the Timer tab: an open timer window moves there.</summary>
