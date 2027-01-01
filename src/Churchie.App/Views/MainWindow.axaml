@@ -24,6 +24,10 @@
         <Separator />
         <MenuItem Header="_Import songs…" Command="{Binding ImportSongsCommand}" />
         <MenuItem Header="Open _data folder" Command="{Binding OpenDataFolderCommand}" />
+        <Separator />
+        <!-- Everything in one file: to keep safe, or to move Churchie to another computer -->
+        <MenuItem Header="_Back up to a file…" Command="{Binding BackUpCommand}" />
+        <MenuItem Header="_Restore from a backup…" Command="{Binding RestoreBackupCommand}" />
       </MenuItem>
       <MenuItem Header="_Live">
         <MenuItem Header="Go live with preview" InputGesture="Ctrl+Enter" Command="{Binding GoLiveCommand}" />

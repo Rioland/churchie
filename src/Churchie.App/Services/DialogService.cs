@@ -17,12 +17,14 @@ public sealed class DialogService : IDialogService
         _owner = owner;
     }
 
-    public async Task<IReadOnlyList<string>> PickFilesAsync(string title, string filterName, IReadOnlyList<string> patterns, bool allowMultiple)
+    public async Task<IReadOnlyList<string>> PickFilesAsync(string title, string filterName, IReadOnlyList<string> patterns, bool allowMultiple,
+        string? startFolder = null)
     {
         var files = await _owner.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
             Title = title,
             AllowMultiple = allowMultiple,
+            SuggestedStartLocation = await FolderAsync(startFolder),
             FileTypeFilter = new[]
             {
                 new FilePickerFileType(filterName) { Patterns = patterns },
@@ -39,16 +41,26 @@ public sealed class DialogService : IDialogService
         return paths;
     }
 
-    public async Task<string?> PickSaveFileAsync(string title, string suggestedName, string filterName, string extension)
+    public async Task<string?> PickSaveFileAsync(string title, string suggestedName, string filterName, string extension,
+        string? startFolder = null)
     {
         var file = await _owner.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
             Title = title,
+            SuggestedStartLocation = await FolderAsync(startFolder),
             SuggestedFileName = suggestedName,
             DefaultExtension = extension,
             FileTypeChoices = new[] { new FilePickerFileType(filterName) { Patterns = new[] { "*" + extension } } },
         });
         return file?.TryGetLocalPath();
+    }
+
+    /// <summary>A folder for a picker to open in, or null (the computer's usual choice) if it doesn't exist.</summary>
+    private async Task<IStorageFolder?> FolderAsync(string? path)
+    {
+        if (string.IsNullOrEmpty(path) || !Directory.Exists(path)) return null;
+        try { return await _owner.StorageProvider.TryGetFolderFromPathAsync(path); }
+        catch { return null; }
     }
 
     public async Task<SongEditorResult?> EditSongAsync(SongEditorResult initial, string windowTitle, bool showSongFields)
@@ -58,11 +70,11 @@ public sealed class DialogService : IDialogService
         return await window.ShowDialog<SongEditorResult?>(_owner);
     }
 
-    public async Task<bool> ConfirmAsync(string title, string message, string yes = "Yes")
+    public async Task<bool> ConfirmAsync(string title, string message, string yes = "Yes", string no = "Cancel")
     {
         var dialog = SimpleDialog(title, message);
         var yesButton = new Button { Content = yes, IsDefault = true, MinWidth = 90, HorizontalContentAlignment = HorizontalAlignment.Center };
-        var noButton = new Button { Content = "Cancel", IsCancel = true, MinWidth = 90, HorizontalContentAlignment = HorizontalAlignment.Center };
+        var noButton = new Button { Content = no, IsCancel = true, MinWidth = 90, HorizontalContentAlignment = HorizontalAlignment.Center };
         yesButton.Click += (_, _) => dialog.Close(true);
         noButton.Click += (_, _) => dialog.Close(false);
         AddButtons(dialog, noButton, yesButton);

@@ -495,7 +495,8 @@ public partial class MainWindowViewModel : ViewModelBase
     private async Task OpenScheduleAsync()
     {
         if (Dialogs is null) return;
-        var files = await Dialogs.PickFilesAsync("Open schedule", "Churchie schedules", new[] { "*" + ScheduleStore.Extension }, false);
+        var files = await Dialogs.PickFilesAsync("Open schedule", "Churchie schedules", new[] { "*" + ScheduleStore.Extension }, false,
+            _paths.Schedules);
         if (files.Count == 0) return;
 
         try
@@ -526,7 +527,10 @@ public partial class MainWindowViewModel : ViewModelBase
     private async Task SaveScheduleAsAsync()
     {
         if (Dialogs is null) return;
-        var path = await Dialogs.PickSaveFileAsync("Save schedule", SafeFileName(ScheduleName) + ScheduleStore.Extension, "Churchie schedule", ScheduleStore.Extension);
+        // Churchie's own Schedules folder is suggested, so saved schedules are part of a backup
+        // (File → Back up to a file…) without anyone having to think about it.
+        var path = await Dialogs.PickSaveFileAsync("Save schedule", SafeFileName(ScheduleName) + ScheduleStore.Extension,
+            "Churchie schedule", ScheduleStore.Extension, _paths.Schedules);
         if (path is null) return;
 
         try
@@ -701,14 +705,22 @@ public partial class MainWindowViewModel : ViewModelBase
             "• Drag files from your computer onto the schedule, the Media tab or the Songs list");
     }
 
+    /// <summary>This Churchie's version, e.g. "0.9.1". It comes from Directory.Build.props, so it is always up to date.</summary>
+    public static string AppVersion
+    {
+        get
+        {
+            var version = typeof(MainWindowViewModel).Assembly.GetName().Version ?? new Version(0, 0, 0);
+            return $"{version.Major}.{version.Minor}.{version.Build}";
+        }
+    }
+
     [RelayCommand]
     private async Task ShowAboutAsync()
     {
         if (Dialogs is null) return;
-        // The version comes from Directory.Build.props, so it is always up to date.
-        var version = typeof(MainWindowViewModel).Assembly.GetName().Version ?? new Version(0, 0, 0);
         await Dialogs.ShowMessageAsync("About Churchie",
-            $"Churchie {version.Major}.{version.Minor}.{version.Build} — worship lyrics, scripture, pictures and videos.\n\n" +
+            $"Churchie {AppVersion} — worship lyrics, scripture, pictures and videos.\n\n" +
             "Built with C# and Avalonia; runs on Windows, macOS and Linux.\n" +
             $"Your songs and settings are stored in:\n{_paths.Root}");
     }

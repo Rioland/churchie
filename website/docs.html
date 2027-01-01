@@ -62,7 +62,7 @@
         <li><a href="#projector">The projector screen</a></li>
         <li><a href="#timer">Service timer</a></li>
         <li><a href="#themes">Themes and settings</a></li>
-        <li><a href="#saving">Saving and backups</a></li>
+        <li><a href="#saving">Saving, backups, new computer</a></li>
         <li><a href="#shortcuts">Keyboard shortcuts</a></li>
         <li><a href="#troubleshooting">Troubleshooting</a></li>
       </ol>
@@ -85,7 +85,7 @@
           <option value="projector">The projector screen</option>
           <option value="timer">Service timer</option>
           <option value="themes">Themes and settings</option>
-          <option value="saving">Saving and backups</option>
+          <option value="saving">Saving, backups, new computer</option>
           <option value="shortcuts">Keyboard shortcuts</option>
           <option value="troubleshooting">Troubleshooting</option>
         </select>
@@ -521,7 +521,23 @@
           <li><strong>Open schedule…</strong> (<kbd>Ctrl</kbd>+<kbd>O</kbd>) opens one again.</li>
           <li><strong>New schedule</strong> (<kbd>Ctrl</kbd>+<kbd>N</kbd>) starts an empty one.</li>
         </ul>
-        <p>On a Mac, use <kbd>⌘</kbd> instead of <kbd>Ctrl</kbd>. A saved schedule includes copies of its songs, so you can open it on another computer.</p>
+        <p>On a Mac, use <kbd>⌘</kbd> instead of <kbd>Ctrl</kbd>. Saving suggests Churchie's own <strong>Schedules</strong> folder, so saved schedules are part of a backup (below). A saved schedule includes copies of its songs, so you can also open it on another computer.</p>
+
+        <h3 id="backup">Backing up, and moving to a new computer</h3>
+        <p><strong>File → Back up to a file…</strong> puts everything into one file: your songs, schedules, imported Bibles, settings and themes, the names you gave your media, and copies of all the pictures and videos Churchie uses (the Media list, the logo and theme backgrounds), wherever they are on the computer.</p>
+        <ol>
+          <li>On the old computer, choose <strong>File → Back up to a file…</strong>. If you have recordings, Churchie says how big they are and asks whether to include them. Then choose where to save the backup, for example a USB stick or a cloud drive.</li>
+          <li>Wait for the status line at the bottom to reach 100%. Churchie says how big the backup is and what is in it.</li>
+          <li>On the new computer, install Churchie, open it, and choose <strong>File → Restore from a backup…</strong>. Pick the backup file and press <strong>Restore</strong>.</li>
+          <li>Churchie unpacks it and closes. Open Churchie again: everything is there, and pictures and videos work, because their copies are now in Churchie's own folder.</li>
+        </ol>
+        <ul>
+          <li>Restoring replaces what is on the new computer, but nothing is deleted: the previous data is kept in a folder named <strong>Churchie (before restore …)</strong> beside Churchie's data folder.</li>
+          <li>The projector screen, the minister's screen and the microphone go back to automatic, because the new computer's are different. Check them in <strong>Themes &amp; Settings</strong> and on the <strong>Record</strong> tab.</li>
+          <li>A backup works between Windows, Mac and Linux.</li>
+          <li>Schedules saved outside Churchie's Schedules folder, for example on the Desktop, aren't in the backup. Open them and save them again to include them.</li>
+        </ul>
+        <div class="tip"><p><strong>Tip:</strong> make a backup now and then, for example once a month, and keep it somewhere other than the church computer. If that computer is lost or breaks, restoring the backup on another one gets you back to where you were.</p></div>
 
         <h3>Where Churchie keeps your things</h3>
         <p>Songs, settings and the current schedule are stored in one folder. Open it with <strong>File → Open data folder</strong>.</p>
@@ -536,7 +552,7 @@
           </table>
         </div>
         <p>Installing a new version of Churchie never touches this folder, so your songs, schedules, settings, recordings and the names you gave your media are all still there after an update. Uninstalling leaves it in place too.</p>
-        <div class="tip"><p><strong>To back up</strong>, copy that whole folder to a USB stick or cloud drive. To move to a new computer, install Churchie there and copy the folder into the same place.</p></div>
+        <div class="tip"><p><strong>To back up or move to a new computer</strong>, use <strong>File → Back up to a file…</strong> (see <a href="#backup">above</a>). Copying this folder by hand also works, but pictures and videos kept elsewhere on the computer aren't in it.</p></div>
       </section>
 
       <section id="shortcuts">

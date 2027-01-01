@@ -7,6 +7,7 @@ using Churchie.App.Playback;
 using Churchie.App.Services;
 using Churchie.App.ViewModels;
 using Churchie.App.Views;
+using Churchie.Core.Backup;
 using Churchie.Core.Services;
 
 namespace Churchie.App;
@@ -23,6 +24,10 @@ public partial class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             var paths = new AppPaths();
+            // A restore chosen last time (File → Restore from a backup…) is finished now, before
+            // anything is read, while no file in the data folder is open.
+            try { BackupRestorer.FinishPendingRestore(paths); }
+            catch (Exception ex) { CrashLog.Write(ex); } // the old data stays; it is tried again next time
             paths.EnsureCreated();
             VideoLog.Start(paths.Root); // only writes anything when CHURCHIE_VIDEO_LOG is set
             var viewModel = new MainWindowViewModel(paths);

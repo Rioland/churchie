@@ -9,14 +9,19 @@ public sealed record SongEditorResult(string Title, string Author, string Copyri
 /// </summary>
 public interface IDialogService
 {
-    Task<IReadOnlyList<string>> PickFilesAsync(string title, string filterName, IReadOnlyList<string> patterns, bool allowMultiple);
+    /// <param name="startFolder">The folder the picker opens in, or null for the computer's usual choice.</param>
+    Task<IReadOnlyList<string>> PickFilesAsync(string title, string filterName, IReadOnlyList<string> patterns, bool allowMultiple,
+        string? startFolder = null);
 
-    Task<string?> PickSaveFileAsync(string title, string suggestedName, string filterName, string extension);
+    /// <param name="startFolder">The folder the picker opens in, or null for the computer's usual choice.</param>
+    Task<string?> PickSaveFileAsync(string title, string suggestedName, string filterName, string extension,
+        string? startFolder = null);
 
     /// <param name="showSongFields">False for plain text slides (hides author, copyright...).</param>
     Task<SongEditorResult?> EditSongAsync(SongEditorResult initial, string windowTitle, bool showSongFields);
 
-    Task<bool> ConfirmAsync(string title, string message, string yes = "Yes");
+    /// <summary>Asks a question with two buttons. True for <paramref name="yes"/>, false for <paramref name="no"/> or closing it.</summary>
+    Task<bool> ConfirmAsync(string title, string message, string yes = "Yes", string no = "Cancel");
 
     Task ShowMessageAsync(string title, string message);
 

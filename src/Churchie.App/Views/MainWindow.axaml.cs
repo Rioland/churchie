@@ -37,6 +37,8 @@ public partial class MainWindow : Window
 
         Opened += (_, _) =>
         {
+            // After a restore, say what came back (only the first time Churchie opens afterwards).
+            if (_viewModel is not null) _ = _viewModel.ShowRestoreNoteAsync();
             RefreshScreens();
             // A projector plugged in (or out) while Churchie is open shows up in the list straight away.
             Screens.Changed += (_, _) => RefreshScreens();
@@ -58,6 +60,7 @@ public partial class MainWindow : Window
             _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
             _viewModel.ProjectorScreenChanged -= OnProjectorScreenChanged;
             _viewModel.MinisterScreenChanged -= OnMinisterScreenChanged;
+            _viewModel.CloseRequested -= Close;
         }
         _viewModel = DataContext as MainWindowViewModel;
         if (_viewModel is not null)
@@ -65,6 +68,8 @@ public partial class MainWindow : Window
             _viewModel.PropertyChanged += OnViewModelPropertyChanged;
             _viewModel.ProjectorScreenChanged += OnProjectorScreenChanged;
             _viewModel.MinisterScreenChanged += OnMinisterScreenChanged;
+            // A restore has been unpacked: close, so the restored data is used next time.
+            _viewModel.CloseRequested += Close;
         }
     }
 
